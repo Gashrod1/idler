@@ -154,6 +154,16 @@ body[data-skin=C] .rs.p{border-color:#5a2c22}
 .u:disabled{cursor:default}
 .u.cant{opacity:.55}
 .u.own{border-color:var(--acc)}
+.ctrhead{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:baseline;justify-content:space-between;padding-top:4px}
+.ctrhead p{font-size:13px;color:var(--mute)}
+.ctrhead .big{font:700 34px/1.1 var(--num);color:var(--acc)}
+.offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:16px}
+.offer{display:flex;flex-direction:column;gap:6px;padding:14px;background:var(--panel);border:1px solid var(--line);clip-path:var(--clipL);border-radius:var(--radL)}
+.offer i{font-style:normal;font:600 12px var(--font);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.offer p{font-size:14px;color:var(--ink);flex:1}
+.offer span{font-size:13px;color:var(--mute)}
+.offer b{color:var(--hi)}
+.rs.ctr{border:1px solid var(--acc)}
 .u.own em{color:var(--acc)}
 
 /* Progression et options */
@@ -244,6 +254,7 @@ body.lowfx .float{display:none}
   <nav><div class="wrap" role="tablist" id="tabs">
     <button role="tab" data-v="calc" aria-selected="true">Calcul</button>
     <button role="tab" data-v="model" id="tab-model" hidden>Modèle</button>
+    <button role="tab" data-v="ctr" id="tab-ctr" hidden>Contrats</button>
     <button role="tab" data-v="prog">Progression</button>
     <button role="tab" data-v="opt">Options</button>
   </div></nav>
@@ -271,6 +282,12 @@ body.lowfx .float{display:none}
       <div class="rows" id="tiers"></div>
     </div>
     <div class="resets">
+      <div class="rs ctr" id="r-ctr" hidden>
+        <h3>Contrat en cours <small id="ctrleft"></small></h3>
+        <p id="ctrp"></p>
+        <div class="bar"><i id="ctrbar"></i></div>
+        <button class="btn" id="bquit">Abandonner le contrat</button>
+      </div>
       <div class="rs">
         <h3>Niveau d'intelligence <small id="lvlcur"></small></h3>
         <p id="lvlp"></p>
@@ -298,6 +315,14 @@ body.lowfx .float{display:none}
       </div>
     </div>
     <div id="ugroups"></div>
+  </section>
+
+  <section class="view wrap" id="v-ctr">
+    <div class="ctrhead">
+      <div><p>Réputation</p><div class="big" id="crep">0 / 25</div></div>
+      <p id="cinfo"></p>
+    </div>
+    <div class="offers" id="offers"></div>
   </section>
 
   <section class="view wrap" id="v-prog">
@@ -470,6 +495,46 @@ function drawRoad() {
     i === 0 ? 'Point de départ : produire du calcul et monter en intelligence.' : i > L + 1 ? 'Verrouillé' : `Débloqué par ${l.act} · ressource : ${l.cur}`}</p></div></div>`).join('');
 }
 
+// ---------- Contrats ----------
+const DIFFN = ['Facile', 'Moyen', 'Difficile'];
+function ctrGoalText(d, min, rule) {
+  return `Gagne <b>${d ? d + ' ordres de grandeur' : '…'}</b> sur ton record de la partie en <b>${min} min</b>${rule !== 'free' ? ', <b>' + C.ruleText(rule) + '</b>' : ''}.`;
+}
+function renderCtr() {
+  const c = S.ctr;
+  $('tab-ctr').hidden = !c.on;
+  if (!c.on) { $('r-ctr').hidden = true; return; }
+  setText($('crep'), `${c.rep} / ${C.BAL.ctrMax}`);
+  setHTML($('cinfo'), `Production ${fmtM(C.ctrMult(S))} · +${dec((C.BAL.ctrBonus - 1) * 100, 0)} % par contrat réussi<br>Nouvelles commandes dans ${fmtT(Math.max(0, c.next - S.play))}${C.ctrReady(S) ? '' : ' · mesure de ta vitesse en cours'}`);
+  const html = c.board.length ? c.board.map(o => {
+    const on = c.act && c.act.k === o.k;
+    return `<div class="offer"><i>${DIFFN[o.k]}</i><p>${o.who}</p><span>${ctrGoalText(on ? c.act.d : C.offerD(S, o), o.min, o.rule)}</span>
+      <button class="btn${!c.act && C.ctrReady(S) ? ' ok' : ''}" data-k="${o.k}" ${c.act || !C.ctrReady(S) ? 'disabled' : ''}>${on ? 'En cours' : 'Accepter'}</button></div>`;
+  }).join('') : `<p style="color:var(--mute)">${c.rep >= C.BAL.ctrMax ? 'Carnet plein : tous les contrats sont honorés.' : 'Plus de commandes pour le moment.'}</p>`;
+  setHTML($('offers'), html);
+  const a = c.act; $('r-ctr').hidden = !a;
+  if (a) {
+    setText($('ctrleft'), fmtT(C.ctrLeft(S)));
+    const start = a.goal.log10() - a.d, p = (S.rb.log10() - start) / a.d * 100;
+    setHTML($('ctrp'), `${a.who} ${ctrGoalText(a.d, a.min, a.rule)} Objectif : ${fmt(a.goal)} FLOP.`);
+    setW($('ctrbar'), p);
+  }
+}
+$('offers').onclick = e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  if (C.acceptCtr(S, +b.dataset.k)) { toast('Contrat accepté'); show('calc'); }
+};
+$('bquit').onclick = () => { if (C.quitCtr(S)) toast('Contrat abandonné'); };
+let ctrSeen = {};
+function ctrNews() {
+  const c = S.ctr;
+  if (ctrSeen.S !== S) ctrSeen = { S, rep: c.rep, last: c.last, on: c.on }; // partie chargée : pas d'annonce
+  if (c.on && !ctrSeen.on) { $('tab-ctr').classList.add('new'); toast('Des clients frappent à la porte : onglet Contrats'); }
+  if (c.rep > ctrSeen.rep) { fx.level(); toast(`Contrat honoré · production ${fmtM(C.ctrMult(S))}`); }
+  else if (c.last && c.last !== ctrSeen.last && !c.last.ok) toast('Contrat raté : le client ira voir ailleurs… ou pas');
+  ctrSeen = { S, rep: c.rep, last: c.last, on: c.on };
+}
+
 // ---------- Actions ----------
 function click() { const g = C.clickGain(S); S.c = C.Decimal.min(C.WALL, S.c.add(g)); S.clicks++; if (S.opt.fx !== 'low') fx.click(g); }
 $('click').onclick = click;
@@ -616,6 +681,7 @@ function render() {
       b.disabled = maxed || S.P.lt(cost);
     });
   }
+  renderCtr();
   A.forEach((d, i) => d.classList.toggle('got', S.ach.includes(i)));
   setText($('achn'), `· ${S.ach.length} / ${C.ACH.length}`);
 }
@@ -633,6 +699,7 @@ function frame(now) {
   for (let i = 0; i < n; i++) C.tick(S, dt / n);
   if (S.lvl > lvl0) fx.level(); // montée automatique
   C.checkAch(S).forEach(n => { toast('Jalon : ' + n + ' (+5 %)'); fx.level(); });
+  ctrNews();
   render();
   if ((acc += dt) > 1) { acc = 0; renderStats(); }
   requestAnimationFrame(frame);

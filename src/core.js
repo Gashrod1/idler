@@ -42,7 +42,13 @@
     percKeep: 0.5,                 // part des niveaux gardés après une Percée
     percClock: 0.04, percClockUp: 0.06, // horloge en plus par Percée (sans / avec Puces gravées)
     gainMul: 2, gainDiv: 40,       // Paramètres = gainMul × 10^((log10 FLOP − 100) / gainDiv)
-    poidsBase: 1.6                 // coût des Poids pré-entraînés : poidsBase^niveau
+    poidsBase: 1.6,                // coût des Poids pré-entraînés : poidsBase^niveau
+    ctrAt: 30,                     // les Contrats s'ouvrent à 1e30 FLOP
+    ctrEvery: 1800,                // le tableau se renouvelle toutes les 30 min de jeu
+    ctrBonus: 1.15, ctrMax: 25,    // +15 % de production par contrat réussi, 25 au maximum
+    // Difficultés : gagner d ordres de grandeur sur le record de la partie en min minutes,
+    // avec d = vitesse récente (ordres/min) × min × f
+    ctrDiff: [{ f: 0.5, min: 10 }, { f: 0.8, min: 15 }, { f: 1.1, min: 20 }]
   }, g.IDLE_BALANCE || {});
 
   const TRAIN_AT = new Decimal('1e100'); // un gogol de FLOP : seuil du premier entraînement
@@ -81,12 +87,38 @@
     ['Dix générations', s => s.trains >= 10]
   ];
 
+  // Contrats : commandes de clients, chacune avec un objectif chronométré et une contrainte
+  const CLIENTS = [
+    'Une startup veut un chatbot pour vendre des chaussettes.',
+    'Un cabinet de conseil veut « une IA » pour sa présentation de demain matin.',
+    'Une banque veut prédire le bitcoin. Elle ne veut pas savoir comment.',
+    'Un ministère veut un assistant qui répond « c\'est en cours ».',
+    'Un influenceur veut 300 légendes Instagram avant midi.',
+    'Une agence veut des mains à cinq doigts. Cinq, pas six.',
+    'Une licorne veut un pitch qui dit « agentique » quarante fois.',
+    'Un fabricant de grille-pain veut un grille-pain qui a des opinions.',
+    'Un assureur veut refuser les dossiers plus vite, mais avec empathie.',
+    'Un média veut mille articles « Top 10 », pour hier.',
+    'Un fonds veut un rapport ESG qui ne dit rien, en douze langues.',
+    'Une école veut détecter les devoirs écrits par une IA. Avec une IA.'
+  ];
+  const RULES = [
+    { id: 'free', t: '' },
+    { id: 'noclock', t: 'sans horloge' },
+    { id: 'four', t: 'avec les couches 1 à 4 seulement' },
+    { id: 'nolevel', t: "sans monter de niveau d'intelligence" }
+  ];
+
   const freshTiers = () => TIERS.map(() => ({ a: new Decimal(0), b: 0 }));
+  // rep : contrats réussis ; board : offres ; act : contrat en cours ; next : prochain renouvellement (temps de jeu)
+  // hist : relevés [temps de jeu, log10 du record de la partie], pour mesurer la vitesse récente
+  const freshCtr = () => ({ on: false, rep: 0, board: [], act: null, next: 0, seed: 1, hist: [] });
   function fresh() {
     return {
       v: 2, c: new Decimal(10), best: new Decimal(10), t: freshTiers(), clk: 0, lvl: 0, perc: 0,
       P: new Decimal(0), Ptot: new Decimal(0), trains: 0, up: {}, ach: [], clicks: 0, run: 0, play: 0,
-      bestRun: null, auto: { on: true }, saved: Date.now()
+      bestRun: null, auto: { on: true }, saved: Date.now(), rb: new Decimal(10),
+      ctr: freshCtr()
     };
   }
 
@@ -95,6 +127,9 @@
     s.c = D(s.c ?? 10); s.best = D(s.best ?? s.c);
     s.P = D(s.P ?? 0); s.Ptot = D(s.Ptot ?? 0);
     s.t = TIERS.map((_, i) => ({ a: D(s.t?.[i]?.a ?? 0), b: +(s.t?.[i]?.b ?? 0) }));
+    s.rb = D(s.rb ?? s.c);
+    s.ctr = Object.assign(freshCtr(), s.ctr || {});
+    if (s.ctr.act) s.ctr.act.goal = D(s.ctr.act.goal);
     // Une sauvegarde v1 a pu enregistrer null pour Infinity (JSON) : on repart du plafond.
     if (s.c.mantissa !== s.c.mantissa) s.c = new Decimal(WALL);
     s.v = 2;
@@ -120,6 +155,7 @@
     m = m.mul(Decimal.pow(2, s.up.poids || 0));
     m = m.mul(Decimal.pow(1.2, s.trains)); // chaque génération du modèle : ×1,2
     m = m.mul(1 + 0.05 * s.ach.length);
+    if (s.ctr.rep) m = m.mul(Decimal.pow(BAL.ctrBonus, s.ctr.rep)); // réputation des contrats
     if (has(s, 'rl')) m = m.mul(1 + Math.sqrt(s.run / 60));
     return m;
   }
@@ -140,12 +176,16 @@
     for (let i = u - 1; i >= 1; i--) s.t[i - 1].a = s.t[i - 1].a.add(s.t[i].a.mul(tierMult(s, i)).mul(dt));
     s.c = Decimal.min(WALL, s.c.add(perSec(s).mul(dt)));
     if (s.c.gt(s.best)) s.best = s.c;
+    if (s.c.gt(s.rb)) s.rb = s.c;
     s.run += dt; s.play += dt;
+    ctrTick(s);
     if (s.auto.on) autobuy(s);
   }
 
+  const rule = s => (s.ctr.act ? s.ctr.act.rule : null);
+  const canBuyTier = (s, i) => i < unlocked(s) && !(i >= 4 && rule(s) === 'four');
   function buyTier(s, i, max) {
-    if (i >= unlocked(s)) return 0;
+    if (!canBuyTier(s, i)) return 0;
     let n = 0;
     const t = s.t[i];
     do {
@@ -159,15 +199,16 @@
   }
   function buyClock(s, max) {
     let n = 0;
+    if (rule(s) === 'noclock') return 0;
     while (s.c.gte(clockCost(s))) { s.c = s.c.sub(clockCost(s)); s.clk++; n++; if (!max) break; }
     return n;
   }
   function softReset(s) {
     s.c = new Decimal(10); s.t = freshTiers(); s.clk = 0;
   }
-  const canLevel = s => { const r = levelReq(s); return s.t[r.tier].b >= r.n; };
+  const canLevel = s => { const r = levelReq(s); return rule(s) !== 'nolevel' && s.t[r.tier].b >= r.n; };
   function levelUp(s) { if (!canLevel(s)) return false; s.lvl++; softReset(s); return true; }
-  const canPerc = s => s.lvl >= 4 && s.t[7].b >= percReq(s).n;
+  const canPerc = s => rule(s) !== 'nolevel' && s.lvl >= 4 && s.t[7].b >= percReq(s).n;
   function percee(s) {
     if (!canPerc(s)) return false;
     s.perc++; s.lvl = Math.max(has(s, 'curri') ? 3 : 0, Math.floor(s.lvl * BAL.percKeep)); softReset(s);
@@ -180,6 +221,7 @@
     s.P = s.P.add(g); s.Ptot = s.Ptot.add(g); s.trains++;
     if (s.bestRun === null || s.run < s.bestRun) s.bestRun = s.run;
     s.lvl = has(s, 'curri') ? 3 : 0; s.perc = 0; s.run = 0; softReset(s);
+    s.rb = new Decimal(10); s.ctr.act = null; s.ctr.hist = [];
     return g;
   }
   function buyUpg(s, id) {
@@ -203,9 +245,55 @@
   }
   const layer = s => (s.trains > 0 ? 1 : 0);
 
+  // ---------- Contrats ----------
+  function rnd(s) { s.ctr.seed = (s.ctr.seed * 16807) % 2147483647; return s.ctr.seed / 2147483647; }
+  // Vitesse récente de progression du record de la partie, en ordres de grandeur par minute
+  function ctrRate(s) {
+    const h = s.ctr.hist;
+    if (h.length < 2) return 0;
+    const [t0, l0] = h[0], [t1, l1] = h[h.length - 1];
+    return Math.max(0.2, (l1 - l0) / Math.max(1, (t1 - t0) / 60));
+  }
+  // Ordres de grandeur demandés par une offre, calculés au moment présent (0 : vitesse pas encore mesurée)
+  const ctrReady = s => s.ctr.hist.length >= 3;
+  const offerD = (s, o) => (ctrReady(s) ? Math.max(1, Math.round(ctrRate(s) * o.min * o.f)) : 0);
+  function newBoard(s) {
+    const c = s.ctr;
+    c.board = c.rep >= BAL.ctrMax ? [] : BAL.ctrDiff.map((df, k) => ({
+      k, who: CLIENTS[Math.floor(rnd(s) * CLIENTS.length)],
+      rule: RULES[k === 0 ? 0 : 1 + Math.floor(rnd(s) * (RULES.length - 1))].id,
+      f: df.f, min: df.min
+    }));
+    c.next = s.play + BAL.ctrEvery;
+  }
+  const ruleText = id => RULES.find(r => r.id === id).t;
+  function ctrTick(s) {
+    const c = s.ctr;
+    if (!c.on) { if (s.best.lt(Decimal.pow(10, BAL.ctrAt))) return; c.on = true; newBoard(s); }
+    const lr = s.rb.log10(), h = c.hist;
+    if (!h.length || s.play - h[h.length - 1][0] >= 60) { h.push([s.play, lr]); if (h.length > 11) h.shift(); }
+    if (c.act) {
+      if (s.rb.gte(c.act.goal)) { // réussi : +1 réputation, l'offre quitte le tableau
+        c.rep++; c.board = c.board.filter(o => o.k !== c.act.k); c.last = { ok: true, who: c.act.who }; c.act = null;
+      } else if (s.play - c.act.start > c.act.min * 60) { c.last = { ok: false, who: c.act.who }; c.act = null; }
+    }
+    if (s.play >= c.next && !c.act) newBoard(s);
+  }
+  // Accepter un contrat : l'objectif part du record actuel de la partie ; la contrainte s'applique jusqu'à la fin.
+  function acceptCtr(s, k) {
+    const c = s.ctr, o = c.board.find(x => x.k === k);
+    if (!c.on || c.act || !o || !ctrReady(s)) return false;
+    const d = offerD(s, o);
+    c.act = Object.assign({}, o, { d, start: s.play, goal: s.rb.mul(Decimal.pow(10, d)) });
+    return true;
+  }
+  function quitCtr(s) { if (!s.ctr.act) return false; s.ctr.act = null; return true; }
+  const ctrLeft = s => (s.ctr.act ? Math.max(0, s.ctr.act.min * 60 - (s.play - s.ctr.act.start)) : 0);
+  const ctrMult = s => Decimal.pow(BAL.ctrBonus, s.ctr.rep);
+
   g.IdleCore = {
     Decimal, D, BAL, TIERS, LEVELS, LAYERS, UPG, ACH, TRAIN_AT, WALL, fresh, revive, upgCost, unlocked, tierCost, clockCost,
     clockBase, clockMult, levelReq, percReq, canLevel, levelUp, canPerc, percee, globalMult, tierMult, perSec, clickGain,
-    trainGain, tick, buyTier, buyClock, train, buyUpg, checkAch, layer, has
+    trainGain, tick, canBuyTier, rule, acceptCtr, quitCtr, ctrReady, offerD, ctrLeft, ctrMult, ruleText, buyTier, buyClock, train, buyUpg, checkAch, layer, has
   };
 })(typeof window !== 'undefined' ? window : globalThis);

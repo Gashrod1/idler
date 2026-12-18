@@ -294,6 +294,11 @@ body.lowfx .float{display:none}
         <div class="bar"><i id="lvlbar"></i></div>
         <button class="btn" id="blvl">Monter de niveau<kbd>I</kbd></button>
       </div>
+      <div class="rs" id="r-sac" hidden>
+        <h3>Élagage <small id="saccur"></small></h3>
+        <p id="sacp"></p>
+        <button class="btn" id="bsac">Élaguer le réseau<kbd>E</kbd></button>
+      </div>
       <div class="rs p" id="r-perc" hidden>
         <h3>Percée <small id="perccur"></small></h3>
         <p id="percp"></p>
@@ -344,7 +349,7 @@ body.lowfx .float{display:none}
         <div class="opt"><label for="o-not">Notation</label><select id="o-not" class="btn"><option value="sci">Scientifique</option><option value="eng">Ingénieur</option></select></div>
         <div class="opt"><label for="o-conf">Confirmer avant un reset</label><select id="o-conf" class="btn"><option value="1">Oui</option><option value="0">Non</option></select></div>
         <div class="opt"><label for="o-auto">Automatisation</label><select id="o-auto" class="btn"><option value="1">Active</option><option value="0">En pause</option></select></div>
-        <p style="padding-top:10px;font-size:13px;color:var(--mute)">Raccourcis : Espace calculer · 1 à 8 acheter une couche · M tout acheter · C horloge · I intelligence · P percée · T entraîner</p>
+        <p style="padding-top:10px;font-size:13px;color:var(--mute)">Raccourcis : Espace calculer · 1 à 8 acheter une couche · M tout acheter · C horloge · I intelligence · E élaguer · P percée · T entraîner</p>
       </div>
       <div class="card">
         <h2>Sauvegarde</h2>
@@ -553,6 +558,12 @@ function doPerc() {
   confirmReset('Faire une percée ?', "L'horloge devient plus efficace pour le reste de la partie.", ["Remis à zéro : calcul, couches et horloge", "Niveaux d'intelligence divisés par deux"], () => { if (C.percee(S)) { fx.level(); toast('Percée n° ' + S.perc); } });
 }
 $('bperc').onclick = doPerc;
+function doSac() {
+  if (!C.canSac(S)) return;
+  const g = C.sacGain(S);
+  confirmReset('Élaguer le réseau ?', `Les Sphères orbitales passent à ${fmtM(C.sacValue(S))} (gain ${fmtM(g)}) jusqu'au prochain entraînement.`, ['Remis à zéro : quantités des couches 1 à 7', 'Conservés : achats, horloge, niveaux et percées'], () => { if (C.sacrifice(S)) { fx.level(); toast('Réseau élagué · Sphères ' + fmtM(S.sac)); } });
+}
+$('bsac').onclick = doSac;
 function doTrain() {
   const g = C.trainGain(S); if (g.lte(0)) return;
   confirmReset('Entraîner un nouveau modèle ?', `Tu gagnes ${fmt(g)} ${plural(g, 'Paramètre')}.`, ['Remis à zéro : calcul, couches, horloge, intelligence et percées', 'Conservés : Paramètres, améliorations et jalons'], () => {
@@ -594,6 +605,7 @@ addEventListener('keydown', e => {
   else if (k === 'c') { if (C.buyClock(S, true)) fx.buy($('clkrow')); }
   else if (k === 'i') doLevel();
   else if (k === 'p') doPerc();
+  else if (k === 'e') doSac();
   else if (k === 't') doTrain();
 });
 function syncOpts() {
@@ -661,6 +673,14 @@ function render() {
   setW($('lvlbar'), have / lr.n * 100);
   $('blvl').disabled = !cl; $('blvl').classList.toggle('ok', cl);
 
+  $('r-sac').hidden = !S.sacOn;
+  if (S.sacOn) {
+    const cs = C.canSac(S), sg = C.sacGain(S);
+    setText($('saccur'), 'Sphères ' + fmtM(S.sac));
+    setHTML($('sacp'), cs ? `<b>Gain : Sphères ${fmtM(S.sac)} → ${fmtM(C.sacValue(S))} (${fmtM(sg)}).</b> Remet à zéro les quantités des couches 1 à 7, garde tout le reste.`
+      : `Le gain grandit avec tes Neurones : (log<sub>10</sub> Neurones / ${C.BAL.sacDiv})². Rien à gagner pour l'instant.`);
+    $('bsac').disabled = !cs; $('bsac').classList.toggle('ok', cs && sg.gte(2));
+  }
   const showP = S.lvl >= 4 || S.perc > 0; $('r-perc').hidden = !showP;
   if (showP) {
     const pr = C.percReq(S), cp = C.canPerc(S);

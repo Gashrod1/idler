@@ -132,3 +132,25 @@ test('un contrat raté libère la place sans réputation', () => {
   assert.equal(s.ctr.rep, 0);
   assert.equal(s.ctr.last.ok, false);
 });
+
+// ---------- Élagage ----------
+test('l\'élagage renforce les Sphères et vide les couches 1 à 7', () => {
+  const s = C.fresh();
+  s.lvl = 4; s.best = new C.Decimal('1e61'); C.tick(s, 0);
+  assert.equal(s.sacOn, true);
+  s.t[0].a = new C.Decimal('1e40'); s.t[3].a = new C.Decimal('1e10'); s.t[7].a = new C.Decimal(5); s.t[7].b = 5;
+  assert.ok(C.canSac(s));
+  const before = C.tierMult(s, 7);
+  assert.ok(C.sacrifice(s));
+  assert.ok(s.sac.eq(16)); // (40 / 10)²
+  assert.ok(s.t[0].a.eq(0) && s.t[3].a.eq(0) && s.t[7].a.eq(5));
+  assert.ok(C.tierMult(s, 7).div(before).eq(16));
+  assert.equal(C.canSac(s), false); // pas de gain tant que les Neurones n'ont pas dépassé 1e40
+});
+
+test('l\'entraînement remet l\'élagage à ×1', () => {
+  const s = C.fresh();
+  s.sac = new C.Decimal(50); s.c = new C.Decimal('1e120');
+  C.train(s);
+  assert.ok(s.sac.eq(1));
+});

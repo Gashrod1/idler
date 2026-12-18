@@ -15,7 +15,7 @@
     { n: 'Baie de serveurs', base: 1e9, step: 1e8 },
     { n: 'Datacenter', base: 1e13, step: 1e10 },
     { n: 'Campus de calcul', base: 1e18, step: 1e12 },
-    { n: 'Sphère orbitale', base: 1e24, step: 1e15 }
+    { n: 'Sphère orbitale', base: 1e24, step: 1e15 } // step réglé par BAL.sphStep
   ];
 
   // Niveaux d'intelligence (équivalent des "dimension boosts")
@@ -33,16 +33,19 @@
 
   // Réglages d'équilibrage, regroupés pour la simulation (tools/sim.mjs peut les surcharger).
   const BAL = Object.assign({
-    lot: 1.6,          // multiplicateur par lot de 10 achetés
-    level: 1.8,        // multiplicateur par niveau d'intelligence
-    levelFine: 2.3,    // avec Fine-tuning
+    sphStep: 1e15,     // coût des Sphères orbitales × sphStep par lot de 10
+    lot: 1.3,          // multiplicateur par lot de 10 achetés
+    level: 1.7,        // multiplicateur par niveau d'intelligence
+    levelFine: 2.2,    // avec Fine-tuning
     level1: 10,        // Puces GPU pour le 1er niveau (puis 20 pour les niveaux 2 à 4)
-    levelStep: 15,     // Sphères en plus par niveau au-delà du 4e
+    levelStep: 10,     // Sphères en plus par niveau au-delà du 4e
     perc0: 50, percStep: 30,       // Sphères pour la 1re Percée, puis en plus par Percée
     percKeep: 0.5,                 // part des niveaux gardés après une Percée
     percClock: 0.04, percClockUp: 0.06, // horloge en plus par Percée (sans / avec Puces gravées)
     gainMul: 2, gainDiv: 40,       // Paramètres = gainMul × 10^((log10 FLOP − 100) / gainDiv)
     poidsBase: 1.6,                // coût des Poids pré-entraînés : poidsBase^niveau
+    sacAt: 60,                     // l'Élagage s'ouvre à 1e60 FLOP
+    sacDiv: 10, sacPow: 2,         // multiplicateur des Sphères = (log10(Neurones) / sacDiv)^sacPow
     ctrAt: 30,                     // les Contrats s'ouvrent à 1e30 FLOP
     ctrEvery: 1800,                // le tableau se renouvelle toutes les 30 min de jeu
     ctrBonus: 1.15, ctrMax: 25,    // +15 % de production par contrat réussi, 25 au maximum
@@ -51,6 +54,7 @@
     ctrDiff: [{ f: 0.5, min: 10 }, { f: 0.8, min: 15 }, { f: 1.1, min: 20 }]
   }, g.IDLE_BALANCE || {});
 
+  TIERS[7].step = BAL.sphStep;
   const TRAIN_AT = new Decimal('1e100'); // un gogol de FLOP : seuil du premier entraînement
   const WALL = new Decimal('1.79e308'); // mur des données : le calcul est plafonné ici
 
@@ -118,7 +122,7 @@
       v: 2, c: new Decimal(10), best: new Decimal(10), t: freshTiers(), clk: 0, lvl: 0, perc: 0,
       P: new Decimal(0), Ptot: new Decimal(0), trains: 0, up: {}, ach: [], clicks: 0, run: 0, play: 0,
       bestRun: null, auto: { on: true }, saved: Date.now(), rb: new Decimal(10),
-      ctr: freshCtr()
+      ctr: freshCtr(), sac: new Decimal(1), sacOn: false
     };
   }
 
@@ -128,6 +132,7 @@
     s.P = D(s.P ?? 0); s.Ptot = D(s.Ptot ?? 0);
     s.t = TIERS.map((_, i) => ({ a: D(s.t?.[i]?.a ?? 0), b: +(s.t?.[i]?.b ?? 0) }));
     s.rb = D(s.rb ?? s.c);
+    s.sac = D(s.sac ?? 1); s.sacOn = !!s.sacOn;
     s.ctr = Object.assign(freshCtr(), s.ctr || {});
     if (s.ctr.act) s.ctr.act.goal = D(s.ctr.act.goal);
     // Une sauvegarde v1 a pu enregistrer null pour Infinity (JSON) : on repart du plafond.
@@ -161,6 +166,7 @@
   }
   function tierMult(s, i) {
     let m = Decimal.pow(BAL.lot, Math.floor(s.t[i].b / 10)).mul(globalMult(s)).mul(clockMult(s));
+    if (i === 7) m = m.mul(s.sac); // Élagage
     if (i === 0 && has(s, 'echelle')) m = m.mul((1 + s.Ptot.add(1).log10()) ** 2); // (1 + log10(1 + Ptot))², sans emballement
     return m;
   }
@@ -177,6 +183,7 @@
     s.c = Decimal.min(WALL, s.c.add(perSec(s).mul(dt)));
     if (s.c.gt(s.best)) s.best = s.c;
     if (s.c.gt(s.rb)) s.rb = s.c;
+    if (!s.sacOn && s.best.gte(Decimal.pow(10, BAL.sacAt))) s.sacOn = true;
     s.run += dt; s.play += dt;
     ctrTick(s);
     if (s.auto.on) autobuy(s);
@@ -221,7 +228,7 @@
     s.P = s.P.add(g); s.Ptot = s.Ptot.add(g); s.trains++;
     if (s.bestRun === null || s.run < s.bestRun) s.bestRun = s.run;
     s.lvl = has(s, 'curri') ? 3 : 0; s.perc = 0; s.run = 0; softReset(s);
-    s.rb = new Decimal(10); s.ctr.act = null; s.ctr.hist = [];
+    s.rb = new Decimal(10); s.ctr.act = null; s.ctr.hist = []; s.sac = new Decimal(1);
     return g;
   }
   function buyUpg(s, id) {
@@ -244,6 +251,22 @@
     return got;
   }
   const layer = s => (s.trains > 0 ? 1 : 0);
+
+  // ---------- Élagage ----------
+  // Remet à zéro les quantités des couches 1 à 7 pour renforcer les Sphères. Le multiplicateur ne fait que monter
+  // et dure jusqu'au prochain entraînement.
+  const sacValue = s => {
+    const l = s.t[0].a.gt(1) ? s.t[0].a.log10() : 0;
+    return Decimal.max(1, Decimal.pow(l / BAL.sacDiv, BAL.sacPow));
+  };
+  const sacGain = s => Decimal.max(1, sacValue(s).div(s.sac)); // facteur gagné sur les Sphères
+  const canSac = s => s.sacOn && s.t[7].b > 0 && sacGain(s).gt(1.0001);
+  function sacrifice(s) {
+    if (!canSac(s)) return false;
+    s.sac = sacValue(s);
+    for (let i = 0; i < 7; i++) s.t[i].a = new Decimal(0);
+    return true;
+  }
 
   // ---------- Contrats ----------
   function rnd(s) { s.ctr.seed = (s.ctr.seed * 16807) % 2147483647; return s.ctr.seed / 2147483647; }
@@ -294,6 +317,6 @@
   g.IdleCore = {
     Decimal, D, BAL, TIERS, LEVELS, LAYERS, UPG, ACH, TRAIN_AT, WALL, fresh, revive, upgCost, unlocked, tierCost, clockCost,
     clockBase, clockMult, levelReq, percReq, canLevel, levelUp, canPerc, percee, globalMult, tierMult, perSec, clickGain,
-    trainGain, tick, canBuyTier, rule, acceptCtr, quitCtr, ctrReady, offerD, ctrLeft, ctrMult, ruleText, buyTier, buyClock, train, buyUpg, checkAch, layer, has
+    trainGain, tick, canBuyTier, rule, acceptCtr, quitCtr, ctrReady, offerD, sacValue, sacGain, canSac, sacrifice, ctrLeft, ctrMult, ruleText, buyTier, buyClock, train, buyUpg, checkAch, layer, has
   };
 })(typeof window !== 'undefined' ? window : globalThis);

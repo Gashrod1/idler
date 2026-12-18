@@ -6,9 +6,9 @@ import '../src/core.js';
 
 const C = globalThis.IdleCore;
 
-export function simulate({ hours = 4, dt = 1, stopAtWall = true, contracts = true } = {}) {
+export function simulate({ hours = 4, dt = 1, stopAtWall = true, contracts = true, sacAt = 2 } = {}) {
   const S = C.fresh();
-  let rep0 = 0, last0 = null, fails = 0;
+  let rep0 = 0, last0 = null, fails = 0, nsac = 0;
   const events = [];
   let t = 0, peak = 0;
   const add = (kind, text) => events.push({ t, kind, text });
@@ -40,6 +40,8 @@ export function simulate({ hours = 4, dt = 1, stopAtWall = true, contracts = tru
     }
     if (S.ctr.rep !== rep0) { rep0 = S.ctr.rep; add('ctr', `Contrat réussi (${rep0} au total)`); mark('rep' + rep0); }
     if (S.ctr.last && S.ctr.last !== last0) { last0 = S.ctr.last; if (!last0.ok) { fails++; add('ctrko', 'Contrat raté'); } }
+    // Élagage : le bot élague dès que le multiplicateur des Sphères au moins double
+    if (C.canSac(S) && C.sacGain(S).gte(sacAt)) { C.sacrifice(S); mark('sac1'); nsac++; }
     if (C.canPerc(S)) { C.percee(S); add('perc', 'Percée ' + S.perc); mark('perc1'); }
     else if (C.canLevel(S)) { C.levelUp(S); add('lvl', 'Niveau ' + S.lvl); mark('lvl' + S.lvl); }
     C.checkAch(S).forEach(n => add('ach', n));
@@ -67,7 +69,7 @@ export function simulate({ hours = 4, dt = 1, stopAtWall = true, contracts = tru
   }
   const trains = events.filter(e => e.kind === 'train');
   const emptyTrains = trains.slice(0, 15).filter(tr => !events.some(e => e.kind === 'upg' && e.t === tr.t)).length;
-  return { ms, events, maxGap, gapEnd, emptyTrains, fails, state: S };
+  return { ms, events, maxGap, gapEnd, emptyTrains, fails, nsac, state: S };
 }
 
 export const fmtTime = x => {
@@ -80,9 +82,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const hours = +(process.argv[2] || 4);
   const r = simulate({ hours });
   if (process.argv.includes('--log')) r.events.filter(e => e.kind !== 'ach').forEach(e => console.log(fmtTime(e.t).padStart(10), e.text));
-  console.log('Jalons :', Object.fromEntries(['lvl1', '1e30', 'rep1', 'rep5', '1e60', 'perc1', '1e100', 'train1', 'train2', 'train5', 'autoint', 'distil', 'wall']
+  console.log('Jalons :', Object.fromEntries(['lvl1', '1e30', 'rep1', 'rep5', '1e60', 'sac1', 'perc1', '1e100', 'train1', 'train2', 'train5', 'autoint', 'distil', 'wall']
     .map(k => [k, k in r.ms ? fmtTime(r.ms[k]) : '-'])));
   console.log(`Plus long temps mort : ${fmtTime(r.maxGap)} (avant « ${r.gapEnd?.text} »)`);
   console.log(`Entraînements sans achat parmi les 15 premiers : ${r.emptyTrains}`);
-  console.log(`Contrats : ${r.state.ctr.rep} réussis, ${r.fails} ratés`);
+  console.log(`Contrats : ${r.state.ctr.rep} réussis, ${r.fails} ratés · Élagages : ${r.nsac}`);
 }

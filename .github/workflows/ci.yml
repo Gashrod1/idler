@@ -15,6 +15,6 @@ jobs:
         with:
           node-version: 22
       - name: Tests de la logique du jeu
-        run: node --test tests/
+        run: node --test 'tests/**/*.test.mjs'
       - name: Vérifie que index.html charge core.js
         run: grep -q 'src="core.js"' src/index.html

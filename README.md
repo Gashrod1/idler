@@ -22,7 +22,9 @@ node --test 'tests/**/*.test.mjs'
 
 ## Structure
 
-- `src/core.js` : logique pure du jeu, sans DOM (testable sous Node).
+- `src/core.js` : logique pure du jeu, sans DOM (testable sous Node). Les grandeurs qui peuvent dépasser 1e308 sont des `Decimal`.
+- `src/lib/break_infinity.min.js` : bibliothèque de grands nombres (break_infinity.js 2.2.0, MIT), chargée avant `core.js`.
+- `tools/sim.mjs` : joueur automatique qui mesure le rythme (`node tools/sim.mjs 4 --log`). `tests/rythme.test.mjs` vérifie que les jalons restent dans leur fourchette.
 - `src/index.html` : interface, rendu et sauvegarde.
 - `tests/` : tests `node --test`.
 - `deploy/` : conteneur web du VPS (`docker-compose.yml`, `site.conf`) et bloc du reverse proxy (`proxy-idler.conf`).

@@ -308,6 +308,7 @@ textarea{width:100%;min-height:80px;font:13px ui-monospace,monospace;padding:8px
   <div class="acts"><button class="btn" id="dlgno">Annuler</button><button class="btn pri" id="dlgok">Confirmer</button></div></div>
 </div>
 
+<script src="lib/break_infinity.min.js"></script>
 <script src="core.js"></script>
 <script>
 {
@@ -320,16 +321,17 @@ let S, speed = 1, mode = '10', last = performance.now();
 // ---------- Format ----------
 const dec = (x, d) => x.toFixed(d).replace('.', ',');
 function fmt(x) {
-  if (!isFinite(x)) return '∞';
-  if (x < 1e6) return x < 100 && x % 1 ? dec(x, 1) : Math.floor(x).toLocaleString('fr-FR');
-  let e = Math.floor(Math.log10(x)), m = x / 10 ** e;
+  x = C.D(x);
+  if (x.mantissa !== x.mantissa || !isFinite(x.exponent)) return '∞';
+  if (x.lt(1e6)) { const n = x.toNumber(); return n < 100 && n % 1 ? dec(n, 1) : Math.floor(n).toLocaleString('fr-FR'); }
+  let e = x.exponent, m = x.mantissa;
   if (m >= 9.995) { m = 1; e++; }
   if (S?.opt?.not === 'eng') { const k = ((e % 3) + 3) % 3; return dec(m * 10 ** k, 2 - k) + 'e' + (e - k); }
   return dec(m, 2) + 'e' + e;
 }
-const fmtM = x => '×' + (x < 1000 ? dec(x, x < 10 ? 2 : 1) : fmt(x));
+const fmtM = x => { x = C.D(x); const n = x.toNumber(); return '×' + (x.lt(1000) ? dec(n, n < 10 ? 2 : 1) : fmt(x)); };
 const fmtT = s => s < 60 ? Math.floor(s) + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : dec(s / 3600, 1) + ' h';
-const plural = (n, w) => w + (n >= 2 ? 's' : '');
+const plural = (n, w) => w + (C.D(n).gte(2) ? 's' : '');
 const lvlName = l => C.LEVELS[Math.min(l, C.LEVELS.length - 1)] + (l >= C.LEVELS.length ? ' ' + (l - C.LEVELS.length + 2) : '');
 const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const setHTML = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; } };
@@ -355,7 +357,8 @@ $('dlg').onclick = e => { if (e.target === $('dlg')) close(); };
 function load(raw) {
   const f = C.fresh();
   const d = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : {};
-  const s = Object.assign(f, d, { t: f.t.map((x, i) => Object.assign(x, d.t?.[i] || {})), up: d.up || {}, auto: Object.assign(f.auto, d.auto || {}), ach: d.ach || [] });
+  // revive remet en Decimal les grandeurs (sauvegardes v1 en nombres, v2 en chaînes)
+  const s = C.revive(Object.assign(f, d, { up: d.up || {}, auto: Object.assign(f.auto, d.auto || {}), ach: d.ach || [] }));
   s.opt = Object.assign({ not: 'sci', conf: true, mode: '10' }, d.opt || {});
   return s;
 }
@@ -369,21 +372,21 @@ function offline() {
   if (gone < 10) return;
   const before = S.c, steps = Math.min(2000, Math.ceil(gone));
   for (let i = 0; i < steps; i++) C.tick(S, gone / steps);
-  toast('Absent ' + fmtT(gone) + ' : +' + fmt(Math.max(0, S.c - before)) + ' FLOP');
+  toast('Absent ' + fmtT(gone) + ' : +' + fmt(C.Decimal.max(0, S.c.sub(before))) + ' FLOP');
 }
 
 // ---------- Achats ----------
 function costFor(i) {
   const t = S.t[i], c = C.tierCost(i, t.b);
-  return mode === '10' ? c * (10 - t.b % 10) : c;
+  return mode === '10' ? c.mul(10 - t.b % 10) : c;
 }
 function buy(i) {
   if (i >= C.unlocked(S)) return 0;
   if (mode === '1') return C.buyTier(S, i, false);
   if (mode === '10') { // complète le lot de 10 en cours, seulement si on peut tout payer
     const t = S.t[i], left = 10 - t.b % 10, cost = costFor(i);
-    if (S.c < cost) return 0;
-    S.c -= cost; t.a += left; t.b += left; return left;
+    if (S.c.lt(cost)) return 0;
+    S.c = S.c.sub(cost); t.a = t.a.add(left); t.b += left; return left;
   }
   return C.buyTier(S, i, true);
 }
@@ -428,7 +431,7 @@ function drawRoad() {
 }
 
 // ---------- Actions ----------
-function click() { S.c += C.clickGain(S); S.clicks++; }
+function click() { S.c = C.Decimal.min(C.WALL, S.c.add(C.clickGain(S))); S.clicks++; }
 $('click').onclick = click;
 $('bclk').onclick = () => C.buyClock(S, mode === 'max');
 $('bmax').onclick = maxAll;
@@ -449,7 +452,7 @@ function doPerc() {
 }
 $('bperc').onclick = doPerc;
 function doTrain() {
-  const g = C.trainGain(S); if (!g) return;
+  const g = C.trainGain(S); if (g.lte(0)) return;
   confirmReset('Entraîner un nouveau modèle ?', `Tu gagnes ${fmt(g)} ${plural(g, 'Paramètre')}.`, ['Remis à zéro : calcul, couches, horloge, intelligence et percées', 'Conservés : Paramètres, améliorations et jalons'], () => {
     const first = S.trains === 0; C.train(S); save(); drawRoad();
     if (first) { $('tab-model').classList.add('new'); toast("Nouveau modèle : Transformeur. Dépense tes Paramètres dans l'onglet Modèle."); }
@@ -497,8 +500,8 @@ function syncOpts() {
 
 // ---------- Objectif courant : dit toujours au joueur quoi faire ensuite ----------
 function goal() {
-  if (C.trainGain(S)) return ['<b>Entraîne un nouveau modèle.</b> Tu as atteint un gogol de FLOP.', 100];
-  if (S.t[0].b === 0 && S.trains === 0) return ['<b>Achète ton premier Neurone.</b> Clique sur « Calculer à la main » pour réunir 10 FLOP.', S.c / 10 * 100];
+  if (C.trainGain(S).gt(0)) return ['<b>Entraîne un nouveau modèle.</b> Tu as atteint un gogol de FLOP.', 100];
+  if (S.t[0].b === 0 && S.trains === 0) return ['<b>Achète ton premier Neurone.</b> Clique sur « Calculer à la main » pour réunir 10 FLOP.', S.c.toNumber() * 10];
   if (C.canPerc(S)) return ["<b>Une percée est possible.</b> Elle rend l'horloge plus efficace.", 100];
   if (C.canLevel(S)) return [`<b>Monte en intelligence : ${lvlName(S.lvl)}.</b>`, 100];
   const r = C.levelReq(S), have = S.t[r.tier].b;
@@ -519,7 +522,7 @@ function render() {
   setText($('clkq'), String(S.clk));
   setText($('clkm'), fmtM(C.clockMult(S)));
   setText($('clksub'), `Accélère toutes les couches de ×${dec(C.clockBase(S), 3)}`);
-  btnCost($('bclk'), mode === 'max' ? 'Max' : 'Accélérer', cc, S.c >= cc);
+  btnCost($('bclk'), mode === 'max' ? 'Max' : 'Accélérer', cc, S.c.gte(cc));
 
   T.forEach((r, i) => {
     const t = S.t[i], lock = i >= u;
@@ -533,12 +536,12 @@ function render() {
       return;
     }
     let sub = 'Produit ' + (i === 0 ? 'du calcul' : 'des ' + PL[i - 1]);
-    if (i < u - 1 && t.a > 0) { const gr = S.t[i + 1].a * C.tierMult(S, i + 1) / t.a * 100; if (gr >= 0.1) sub += ` · +${gr < 1000 ? dec(gr, 1) : fmt(gr)} %/s`; }
+    if (i < u - 1 && t.a.gt(0)) { const gr = S.t[i + 1].a.mul(C.tierMult(S, i + 1)).div(t.a).mul(100); if (gr.gte(0.1)) sub += ` · +${gr.lt(1000) ? dec(gr.toNumber(), 1) : fmt(gr)} %/s`; }
     setText(r.sub, sub);
     setText(r.qty, fmt(t.a));
     setText(r.mul, fmtM(C.tierMult(S, i)));
     const cost = costFor(i), left = 10 - t.b % 10;
-    btnCost(r.btn, mode === '1' ? 'Acheter 1' : mode === '10' ? 'Acheter ' + left : 'Max', cost, S.c >= cost);
+    btnCost(r.btn, mode === '1' ? 'Acheter 1' : mode === '10' ? 'Acheter ' + left : 'Max', cost, S.c.gte(cost));
     const lit = t.b % 10; r.ticks.forEach((x, k) => x.classList.toggle('on', k < lit));
   });
 
@@ -559,25 +562,25 @@ function render() {
     $('bperc').disabled = !C.canPerc(S);
   }
 
-  const tg = C.trainGain(S), tp = Math.log10(Math.max(1, S.c)) / Math.log10(C.TRAIN_AT) * 100;
+  const tg = C.trainGain(S), tp = Math.max(0, S.c.log10()) / C.TRAIN_AT.log10() * 100;
   setText($('traincur'), S.trains ? 'génération ' + S.trains : '');
-  setText($('traingain'), tg ? `${fmt(tg)} ${plural(tg, 'Paramètre')}` : `encore ${dec(100 - Math.min(100, tp), 1)} % du chemin`);
+  setText($('traingain'), tg.gt(0) ? `${fmt(tg)} ${plural(tg, 'Paramètre')}` : `encore ${dec(100 - Math.min(100, tp), 1)} % du chemin`);
   setW($('trainbar'), tp);
-  $('btrain').disabled = !tg;
+  $('btrain').disabled = !tg.gt(0);
 
   $('tab-model').hidden = S.trains === 0;
   if (S.trains > 0) {
     setText($('pv'), fmt(S.P));
     setText($('mgen'), String(S.trains));
-    setText($('mbonus'), fmtM(1.2 ** S.trains));
+    setText($('mbonus'), fmtM(C.Decimal.pow(1.2, S.trains)));
     setText($('mtot'), fmt(S.Ptot));
     setText($('mbest'), S.bestRun ? fmtT(S.bestRun) : '–');
     Object.values(U).forEach(({ u, b, em }) => {
-      const l = S.up[u.id] || 0, maxed = l >= u.max, cost = u.cost(l);
+      const l = S.up[u.id] || 0, maxed = l >= u.max, cost = C.upgCost(u, l);
       b.classList.toggle('own', maxed);
-      b.classList.toggle('cant', !maxed && S.P < cost);
+      b.classList.toggle('cant', !maxed && S.P.lt(cost));
       setText(em, maxed ? 'Acquis' : (u.max > 1 && l ? `Niveau ${l} · ` : '') + fmt(cost) + ' ' + plural(cost, 'Paramètre'));
-      b.disabled = maxed || S.P < cost;
+      b.disabled = maxed || S.P.lt(cost);
     });
   }
 

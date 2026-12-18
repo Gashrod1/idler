@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idler IA prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5f6,#0a0f14);--panel:light-dark(#ffffff,#121a22);--line:light-dark(#d9dfe3,#24313d);
+--ink:light-dark(#0d1b2a,#e6edf3);--mute:light-dark(#566573,#8ea0b0);
+--acc:light-dark(#0057ff,#4d8dff);--acc-ink:#fff;--hot:light-dark(#e0401c,#ff6a45);--die:light-dark(#1b2a38,#1a2633)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding:16px max(16px,3vw) 12px;background:var(--die);color:#e6edf3}
+header h1{font-size:clamp(22px,3vw,30px)}
+header .model{color:#9fb3c6;font-size:14px}
+header .model b{color:#fff}
+#cmp{font-size:clamp(28px,5vw,46px);font-family:"Space Grotesk",sans-serif;font-weight:700;line-height:1}
+#cps{color:#9fb3c6;font-size:14px;text-align:right}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 max(16px,3vw);background:var(--die)}
+nav button{background:none;border:0;color:#9fb3c6;font:600 15px "IBM Plex Sans",sans-serif;padding:12px 14px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;flex:none}
+nav button[aria-selected=true]{color:#fff;border-color:var(--hot)}
+nav button.new::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hot);margin-left:6px;vertical-align:middle}
+main{max-width:1240px;margin:0 auto;padding:16px max(16px,3vw) 40px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:20px;margin-bottom:6px}
+.card p{margin:4px 0;color:var(--mute);font-size:15px}
+#chipbox{display:flex;flex-direction:column;align-items:center;gap:10px}
+#chip{width:min(100%,380px);aspect-ratio:1;border:0;padding:0;background:none;cursor:pointer;border-radius:16px;touch-action:manipulation}
+#chip:active svg{transform:scale(.985)}
+#chip svg{width:100%;height:100%;display:block;transition:transform .05s}
+#chip:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+.hint{font-size:14px;color:var(--mute);text-align:center}
+.tiers{display:flex;flex-direction:column;gap:6px}
+.tier{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
+.tier.lock{opacity:.45}
+.tier .nm{font-weight:600}
+.tier .st{font-size:13px;color:var(--mute)}
+.tier .bar{grid-column:1/-1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.tier .bar i{display:block;height:100%;background:var(--acc);width:0}
+button.b{font:600 14px "IBM Plex Sans",sans-serif;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:var(--acc-ink);cursor:pointer;line-height:1.2}
+button.b.ghost{background:transparent;color:var(--acc)}
+button.b.hot{background:var(--hot);border-color:var(--hot)}
+button.b:disabled{background:transparent;color:var(--mute);border-color:var(--line);cursor:default}
+button.b:focus-visible,nav button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.b small{display:block;font-weight:500;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stack{display:flex;flex-direction:column;gap:12px}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;width:0;background:var(--hot)}
+#train{border-color:var(--hot)}
+.upg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.u{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:15px "IBM Plex Sans",sans-serif;cursor:pointer;min-height:120px}
+.u b{font-family:"Space Grotesk",sans-serif;font-size:17px}
+.u span{color:var(--mute);font-size:14px;flex:1}
+.u em{font-style:normal;font-weight:600;color:var(--hot)}
+.u.own{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--panel))}
+.u.own em{color:var(--acc)}
+.u:disabled{cursor:default}
+.u:not(.own):disabled{opacity:.55}
+.road{display:flex;flex-direction:column;gap:0}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:12px 0}
+.step .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 18px "Space Grotesk",sans-serif;background:var(--line);color:var(--mute)}
+.step.on .dot{background:var(--hot);color:#fff}
+.step.cur .dot{background:var(--acc);color:#fff}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.a{padding:10px 12px;border-radius:8px;border:1px dashed var(--line);color:var(--mute);font-size:14px}
+.a.got{border:1px solid var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 9%,var(--panel))}
+textarea{width:100%;min-height:90px;font:14px "IBM Plex Mono",monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+select{font:16px "IBM Plex Sans",sans-serif;min-height:44px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--die);color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+.note{font-size:13px;color:var(--mute)}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:5}
+.dlg.on{display:grid}
+.dlg .card{max-width:440px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Idler IA</h1>
+    <div class="model">Modèle actuel : <b id="mname">Perceptron</b> · <span id="mlvl">Réflexe</span></div>
+  </div>
+  <div>
+    <div id="cmp" class="num">10</div>
+    <div id="cps"><span class="num" id="cpsv">0</span> FLOP/s</div>
+  </div>
+</header>
+<nav id="tabs" role="tablist">
+  <button role="tab" data-v="calc" aria-selected="true">Calcul</button>
+  <button role="tab" data-v="model" id="tab-model" hidden>Modèle</button>
+  <button role="tab" data-v="ach">Jalons</button>
+  <button role="tab" data-v="road">Feuille de route</button>
+  <button role="tab" data-v="opt">Options</button>
+</nav>
+<main>
+  <section class="view on" id="v-calc">
+    <div class="grid">
+      <div class="stack">
+        <div class="card" id="chipbox">
+          <button id="chip" aria-label="Calculer à la main"><svg id="chipsvg" viewBox="0 0 200 200"></svg></button>
+          <div class="hint">Clic ou espace : <b class="num" id="clickv">+1</b> FLOP</div>
+        </div>
+        <div class="card">
+          <h2>Fréquence d'horloge</h2>
+          <p>Accélère toutes les couches. <span class="num" id="clkinfo"></span></p>
+          <div class="row" style="margin-top:8px"><button class="b" id="bclk"></button><button class="b ghost" id="bclkmax">Max</button></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="font-size:22px">Couches de calcul</h2>
+          <button class="b ghost" id="bmax">Tout acheter (M)</button>
+        </div>
+        <div class="tiers" id="tiers"></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+          <div class="card">
+            <h2>Niveau d'intelligence</h2>
+            <p id="lvlinfo"></p>
+            <button class="b" id="blvl" style="margin-top:8px"></button>
+          </div>
+          <div class="card" id="perccard" hidden>
+            <h2>Percée architecturale</h2>
+            <p id="percinfo"></p>
+            <button class="b" id="bperc" style="margin-top:8px"></button>
+          </div>
+        </div>
+        <div class="card" id="train">
+          <h2>Entraîner un nouveau modèle</h2>
+          <p id="trinfo">Atteins un gogol (10<sup>100</sup>) de FLOP pour entraîner le Transformeur. Tout est remis à zéro, mais tu gagnes des Paramètres.</p>
+          <div class="prog"><i id="trprog"></i></div>
+          <button class="b hot" id="btrain" disabled>Entraîner</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-model">
+    <div class="card" style="margin-bottom:16px">
+      <h2 id="mtitle">Transformeur</h2>
+      <p><b class="num" id="pv" style="color:var(--hot);font-size:22px">0</b> Paramètres à dépenser · <span id="mstats"></span></p>
+      <div class="row" style="margin-top:8px"><label for="autoon">Automatisation</label><select id="autoon"><option value="1">Active</option><option value="0">En pause</option></select></div>
+    </div>
+    <div class="upg" id="upg"></div>
+  </section>
+
+  <section class="view" id="v-ach">
+    <p class="note" style="margin-bottom:10px">Chaque jalon donne +5 % de production. <span id="achn"></span></p>
+    <div class="ach" id="achs"></div>
+  </section>
+
+  <section class="view" id="v-road">
+    <div class="card">
+      <h2>Un modèle par couche de rebirth</h2>
+      <p>Chaque nouvelle couche de rebirth fait passer l'IA à une nouvelle architecture, avec sa propre ressource et ses propres mécaniques. Seule la première est jouable dans ce prototype.</p>
+      <div class="road" id="road"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-opt">
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+      <div class="card stack">
+        <h2>Sauvegarde</h2>
+        <p>Sauvegarde automatique toutes les 10 secondes dans ce navigateur. Le calcul continue hors ligne (jusqu'à 8 h).</p>
+        <div class="row"><button class="b" id="bsave">Sauvegarder</button><button class="b ghost" id="bexp">Exporter</button><button class="b ghost" id="bimp">Importer</button></div>
+        <textarea id="savetxt" aria-label="Code de sauvegarde" placeholder="Code de sauvegarde"></textarea>
+      </div>
+      <div class="card stack">
+        <h2>Outils de test</h2>
+        <p>Pour tester le prototype plus vite. À retirer dans le vrai jeu.</p>
+        <div class="row"><label for="speed">Vitesse du temps</label><select id="speed"><option>1</option><option>10</option><option>100</option></select></div>
+        <p class="num" id="stats"></p>
+        <button class="b hot" id="breset">Tout effacer</button>
+      </div>
+      <div class="card">
+        <h2>Raccourcis</h2>
+        <p>Espace : calculer · 1 à 8 : acheter une couche jusqu'à 10 · M : tout acheter · C : horloge max · I : niveau d'intelligence · P : percée · T : entraîner</p>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<div class="dlg" id="dlg"><div class="card stack"><h2 id="dlgt"></h2><p id="dlgp"></p><div class="row"><button class="b hot" id="dlgok">Confirmer</button><button class="b ghost" id="dlgno">Annuler</button></div></div></div>
+
+<script src="core.js"></script>
+<script>
+{
+const C = window.IdleCore, $ = id => document.getElementById(id);
+const KEY = 'idler-ia-save-v1';
+let S, speed = 1, last = performance.now(), dirty = 0;
+
+// ---------- formatage ----------
+function fmt(x) {
+  if (!isFinite(x)) return '∞';
+  if (x < 1e6) return x < 100 && x % 1 ? x.toFixed(1).replace('.', ',') : Math.floor(x).toLocaleString('fr-FR');
+  const e = Math.floor(Math.log10(x)); let m = x / 10 ** e;
+  if (m >= 9.995) { m = 1; return '1,00e' + (e + 1); }
+  return m.toFixed(2).replace('.', ',') + 'e' + e;
+}
+const fmtT = s => s < 60 ? Math.floor(s) + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : (s / 3600).toFixed(1).replace('.', ',') + ' h';
+let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+function ask(title, text, ok) {
+  $('dlgt').textContent = title; $('dlgp').textContent = text; $('dlg').classList.add('on');
+  $('dlgok').onclick = () => { $('dlg').classList.remove('on'); ok(); };
+  $('dlgok').focus();
+}
+$('dlgno').onclick = () => $('dlg').classList.remove('on');
+
+// ---------- sauvegarde ----------
+function load(raw) {
+  const f = C.fresh();
+  if (!raw) return f;
+  const d = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  return Object.assign(f, d, { t: f.t.map((x, i) => Object.assign(x, d.t?.[i] || {})), up: d.up || {}, auto: Object.assign(f.auto, d.auto || {}), ach: d.ach || [] });
+}
+function save(quiet) {
+  S.saved = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); if (!quiet) toast('Partie sauvegardée'); }
+  catch (e) { if (!quiet) toast("Sauvegarde impossible ici : utilise l'export"); }
+}
+function offline() {
+  const gone = Math.min(8 * 3600, (Date.now() - (S.saved || Date.now())) / 1000);
+  if (gone < 10) return;
+  const before = S.c, steps = Math.min(2000, Math.ceil(gone));
+  for (let i = 0; i < steps; i++) C.tick(S, gone / steps);
+  toast('Hors ligne pendant ' + fmtT(gone) + ' : +' + fmt(Math.max(0, S.c - before)) + ' FLOP');
+}
+
+// ---------- construction de l'interface ----------
+const T = C.TIERS.map((t, i) => {
+  const el = document.createElement('div'); el.className = 'tier';
+  el.innerHTML = `<div><div class="nm">${i + 1}. ${t.n}</div><div class="st num"></div></div><button class="b ghost"></button><button class="b"></button><div class="bar"><i></i></div>`;
+  $('tiers').appendChild(el);
+  const [b1, b10] = el.querySelectorAll('button');
+  b1.onclick = () => { C.buyTier(S, i, false); };
+  b10.onclick = () => { C.buyTier(S, i, true); };
+  return { el, st: el.querySelector('.st'), b1, b10, bar: el.querySelector('.bar i') };
+});
+
+// puce : 8 groupes de cœurs, un par couche
+const cores = [];
+(function drawChip() {
+  const s = $('chipsvg'); let h = '';
+  for (let k = 0; k < 12; k++) { const p = 30 + k * 12.7;
+    h += `<rect x="${p}" y="6" width="5" height="18" rx="1.5" fill="#b9873f"/><rect x="${p}" y="176" width="5" height="18" rx="1.5" fill="#b9873f"/><rect x="6" y="${p}" width="18" height="5" rx="1.5" fill="#b9873f"/><rect x="176" y="${p}" width="18" height="5" rx="1.5" fill="#b9873f"/>`; }
+  h += `<rect x="20" y="20" width="160" height="160" rx="10" fill="#22313f"/><rect x="20" y="20" width="160" height="80" rx="10" fill="#2b3d4f"/><rect x="34" y="34" width="132" height="132" rx="5" fill="#0f1922"/>`;
+  for (let i = 0; i < 8; i++) {
+    const cx = 40 + (i % 4) * 31, cy = 40 + Math.floor(i / 4) * 64;
+    h += `<g id="core${i}"><rect x="${cx}" y="${cy}" width="27" height="58" rx="3" fill="#1d2b38"/>`;
+    for (let r = 0; r < 4; r++) h += `<rect class="cell" x="${cx + 3}" y="${cy + 3 + r * 14}" width="21" height="11" rx="2" fill="#2a3a49"/>`;
+    h += '</g>';
+  }
+  h += `<circle cx="100" cy="100" r="15" fill="#0f1922" stroke="#e0401c" stroke-width="2"/><text x="100" y="105" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="13" font-weight="700" fill="#fff" id="chiptxt">IA</text>`;
+  s.innerHTML = h;
+  for (let i = 0; i < 8; i++) cores.push([...document.querySelectorAll('#core' + i + ' .cell')]);
+})();
+function paintChip() {
+  const u = C.unlocked(S);
+  cores.forEach((cells, i) => {
+    const a = S.t[i].b, lit = i >= u ? 0 : Math.min(4, Math.ceil((a % 10 || (a ? 10 : 0)) / 2.5));
+    cells.forEach((c, r) => c.setAttribute('fill', i >= u ? '#1a2530' : 3 - r < lit ? (i < 4 ? '#3d8bff' : '#ff6a45') : '#2a3a49'));
+  });
+}
+
+const U = C.UPG.map(u => {
+  const b = document.createElement('button'); b.className = 'u';
+  b.innerHTML = `<b>${u.n}</b><span>${u.d}</span><em></em>`;
+  b.onclick = () => { if (C.buyUpg(S, u.id)) { toast(u.n + ' acquis'); save(true); } };
+  $('upg').appendChild(b);
+  return { u, b, em: b.querySelector('em') };
+});
+const A = C.ACH.map(([n]) => { const d = document.createElement('div'); d.className = 'a'; d.textContent = n; $('achs').appendChild(d); return d; });
+
+function drawRoad() {
+  const L = C.layer(S);
+  $('road').innerHTML = C.LAYERS.map((l, i) => `<div class="step ${i < L ? 'on' : i === L ? 'cur' : ''}"><div class="dot">${i}</div><div><h3>${l.model}</h3><p>${
+    i === 0 ? 'Le point de départ : produire du calcul brut et monter en intelligence.' :
+    `Débloqué par ${l.act}. Ressource : ${l.cur}. ${i === 1 ? 'Améliorations, automatisation et générations successives du modèle.' : 'À concevoir.'}`}</p></div></div>`).join('');
+}
+
+// ---------- actions ----------
+function click() { S.c += C.clickGain(S); S.clicks++; }
+$('chip').onclick = click;
+$('bclk').onclick = () => C.buyClock(S, false);
+$('bclkmax').onclick = () => C.buyClock(S, true);
+$('bmax').onclick = maxAll;
+function maxAll() { C.buyClock(S, true); for (let i = 7; i >= 0; i--) C.buyTier(S, i, true); }
+$('blvl').onclick = () => { if (C.levelUp(S)) toast('Nouveau niveau : ' + lvlName(S.lvl)); };
+$('bperc').onclick = () => ask('Percée architecturale', "Remet à zéro le calcul, les couches et les niveaux d'intelligence, mais renforce durablement l'horloge.", () => { if (C.percee(S)) toast('Percée n° ' + S.perc); });
+function doTrain() {
+  const g = C.trainGain(S); if (!g) return;
+  ask('Entraîner un nouveau modèle', `Tu gagnes ${fmt(g)} Paramètre${g > 1 ? 's' : ''}. Le calcul, les couches, l'horloge, l'intelligence et les percées repartent de zéro.`, () => {
+    const first = S.trains === 0; C.train(S); save(true); drawRoad();
+    toast(first ? "Transformeur débloqué : ouvre l'onglet Modèle" : 'Génération ' + (S.trains + 1) + ' du Transformeur');
+    if (first) $('tab-model').classList.add('new');
+  });
+}
+$('btrain').onclick = doTrain;
+$('autoon').onchange = e => { S.auto.on = e.target.value === '1'; };
+$('speed').onchange = e => { speed = +e.target.value; };
+$('bsave').onclick = () => save(false);
+$('bexp').onclick = async () => {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('savetxt').value = code;
+  try { await navigator.clipboard.writeText(code); toast('Code copié'); } catch (e) { toast('Code affiché ci-dessous'); }
+};
+$('bimp').onclick = () => {
+  try { S = load(decodeURIComponent(escape(atob($('savetxt').value.trim())))); save(true); drawRoad(); toast('Partie importée'); }
+  catch (e) { toast('Code de sauvegarde invalide'); }
+};
+$('breset').onclick = () => ask('Tout effacer ?', 'La partie entière est perdue, Paramètres compris.', () => { S = C.fresh(); save(true); drawRoad(); });
+
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
+  b.classList.remove('new');
+});
+addEventListener('keydown', e => {
+  if (e.target.matches('textarea,select') || e.ctrlKey || e.metaKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); if (!e.repeat) click(); }
+  else if (k >= '1' && k <= '8') C.buyTier(S, +k - 1, true);
+  else if (k === 'm') maxAll();
+  else if (k === 'c') C.buyClock(S, true);
+  else if (k === 'i') $('blvl').click();
+  else if (k === 'p' && C.canPerc(S)) $('bperc').click();
+  else if (k === 't') doTrain();
+});
+
+// ---------- rendu ----------
+const lvlName = l => C.LEVELS[Math.min(l, C.LEVELS.length - 1)] + (l >= C.LEVELS.length ? ' ' + (l - C.LEVELS.length + 2) : '');
+function setBtn(b, label, cost, ok) { const h = `${label}<small class="num">${fmt(cost)}</small>`; if (b._h !== h) { b.innerHTML = h; b._h = h; } b.disabled = !ok; }
+function render() {
+  const u = C.unlocked(S), L = C.layer(S);
+  $('cmp').textContent = fmt(S.c);
+  $('cpsv').textContent = fmt(C.perSec(S));
+  $('clickv').textContent = '+' + fmt(C.clickGain(S));
+  $('mname').textContent = C.LAYERS[L].model + (S.trains > 1 ? ' v' + S.trains : '');
+  $('mlvl').textContent = 'Intelligence : ' + (S.lvl ? lvlName(S.lvl - 1) : 'aucune') + (S.perc ? ' · ' + S.perc + ' percée' + (S.perc > 1 ? 's' : '') : '');
+  T.forEach((r, i) => {
+    const t = S.t[i], lock = i >= u, cost = C.tierCost(i, t.b);
+    r.el.classList.toggle('lock', lock);
+    r.st.textContent = lock ? 'Verrouillée : monte en intelligence' : `${fmt(t.a)} (achetés ${t.b}) · ×${fmt(C.tierMult(S, i))}`;
+    const left = 10 - t.b % 10;
+    setBtn(r.b1, 'Acheter 1', cost, !lock && S.c >= cost);
+    setBtn(r.b10, 'Jusqu\u2019à 10 (' + left + ')', cost * left, !lock && S.c >= cost * left);
+    r.bar.style.width = (t.b % 10) * 10 + '%';
+  });
+  setBtn($('bclk'), 'Accélérer', C.clockCost(S), S.c >= C.clockCost(S));
+  $('clkinfo').textContent = `Niveau ${S.clk} · ×${fmt(C.clockMult(S))} (×${C.clockBase(S).toFixed(3).replace('.', ',')} par niveau)`;
+  const r = C.levelReq(S), have = S.t[r.tier].b;
+  $('lvlinfo').textContent = `Prochain : ${lvlName(S.lvl)}. Il faut ${r.n} ${C.TIERS[r.tier].n} (${have}/${r.n}). ${S.lvl < 4 ? 'Débloque la couche ' + (S.lvl + 5) + ' et' : 'Donne'} ×${C.has(S, 'fine') ? '2,5' : '2'} sur tout, mais remet le calcul à zéro.`;
+  $('blvl').textContent = 'Monter de niveau (I)'; $('blvl').disabled = !C.canLevel(S);
+  const showP = S.lvl >= 4 || S.perc > 0; $('perccard').hidden = !showP;
+  if (showP) {
+    const pr = C.percReq(S);
+    $('percinfo').textContent = `Il faut ${pr.n} ${C.TIERS[7].n} (${S.t[7].b}/${pr.n}). Remet l'intelligence à zéro, l'horloge gagne +${C.has(S, 'percee') ? '0,04' : '0,02'} par niveau.`;
+    $('bperc').textContent = 'Percée (P)'; $('bperc').disabled = !C.canPerc(S);
+  }
+  const g = C.trainGain(S), pct = Math.min(100, Math.log10(Math.max(1, S.c)) / Math.log10(C.TRAIN_AT) * 100);
+  $('trprog').style.width = pct + '%';
+  $('btrain').disabled = !g;
+  $('btrain').textContent = g ? `Entraîner : +${fmt(g)} Paramètre${g > 1 ? 's' : ''} (T)` : `Progression : ${pct.toFixed(1).replace('.', ',')} %`;
+  // onglet modèle
+  $('tab-model').hidden = S.trains === 0;
+  if (S.trains > 0) {
+    $('pv').textContent = fmt(S.P);
+    $('mtitle').textContent = 'Transformeur, génération ' + S.trains;
+    $('mstats').textContent = `${fmt(S.Ptot)} gagnés au total · génération ×${fmt(1.2 ** S.trains)} · meilleur entraînement en ${fmtT(S.bestRun || 0)}`;
+    U.forEach(({ u, b, em }) => {
+      const l = S.up[u.id] || 0, maxed = l >= u.max, cost = u.cost(l);
+      b.classList.toggle('own', l > 0);
+      em.textContent = maxed ? 'Acquis' : (u.max > 1 ? `Niveau ${l} · ` : '') + fmt(cost) + ' Paramètre' + (cost > 1 ? 's' : '');
+      b.disabled = maxed || S.P < cost;
+    });
+    $('autoon').value = S.auto.on ? '1' : '0';
+  }
+  A.forEach((d, i) => d.classList.toggle('got', S.ach.includes(i)));
+  $('achn').textContent = `${S.ach.length} sur ${C.ACH.length} · bonus actuel ×${(1 + 0.05 * S.ach.length).toFixed(2).replace('.', ',')}`;
+  $('stats').textContent = `Partie en cours : ${fmtT(S.run)} · temps total : ${fmtT(S.play)} · clics : ${S.clicks} · record : ${fmt(S.best)} FLOP`;
+  $('chiptxt').textContent = S.trains ? 'T' + S.trains : 'IA';
+  paintChip();
+}
+
+// ---------- boucle ----------
+function frame(now) {
+  const dt = Math.min(1, (now - last) / 1000) * speed; last = now;
+  const n = Math.ceil(dt / 0.05);
+  for (let i = 0; i < n; i++) C.tick(S, dt / n);
+  C.checkAch(S).forEach(n => toast('Jalon : ' + n));
+  render();
+  requestAnimationFrame(frame);
+}
+
+function start(data) {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  try { S = load(data && data.t ? data : raw); } catch (e) { S = C.fresh(); }
+  offline();
+  drawRoad();
+  window.claude?.hot?.snapshot?.(() => S);
+  setInterval(() => save(true), 10000);
+  addEventListener('visibilitychange', () => document.hidden && save(true));
+  requestAnimationFrame(t => { last = t; frame(t); });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+name: Deploy
+
+# Déploie le jeu sur le VPS à chaque merge (push) sur main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: 51.210.150.192
+  DEPLOY_USER: ubuntu
+  DEPLOY_PATH: /var/www/idler
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://idler.gashrod.lol
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prépare la clé SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Ajoute la version au jeu
+        run: echo "${GITHUB_SHA::7}" > src/version.txt
+      - name: Envoie les fichiers
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes" \
+            src/ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"

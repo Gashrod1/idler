@@ -13,7 +13,7 @@ concurrency:
 env:
   DEPLOY_HOST: 51.210.150.192
   DEPLOY_USER: ubuntu
-  DEPLOY_PATH: /var/www/idler
+  DEPLOY_PATH: /home/ubuntu/sites/idler/www
 
 jobs:
   test:
@@ -27,8 +27,6 @@ jobs:
 
   deploy:
     needs: test
-    # Activé une fois le VPS prêt : gh variable set DEPLOY_ENABLED --body true
-    if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment:
       name: production

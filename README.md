@@ -25,7 +25,7 @@ node --test 'tests/**/*.test.mjs'
 - `src/core.js` : logique pure du jeu, sans DOM (testable sous Node).
 - `src/index.html` : interface, rendu et sauvegarde.
 - `tests/` : tests `node --test`.
-- `deploy/` : configuration nginx du VPS.
+- `deploy/` : conteneur web du VPS (`docker-compose.yml`, `site.conf`) et bloc du reverse proxy (`proxy-idler.conf`).
 
 ## Git flow
 
@@ -39,7 +39,13 @@ Commits courts et réguliers, au présent (« Ajoute la couche Distillation »).
 ## CI/CD (GitHub Actions)
 
 - `ci.yml` : tests sur chaque PR vers `main`/`develop` et chaque push sur `develop` ou `feature/**`.
-- `deploy.yml` : au push sur `main`, tests puis rsync de `src/` vers `ubuntu@51.210.150.192:/var/www/idler`.
+- `deploy.yml` : au push sur `main`, tests puis rsync de `src/` vers `ubuntu@51.210.150.192:~/sites/idler/www`.
+
+## Hébergement sur le VPS
+
+- `~/sites/idler` contient `docker-compose.yml` et `site.conf` (copies de `deploy/`) : un conteneur `idler-web` (nginx:alpine) sert `www/` sur `172.17.0.1:8801`.
+- Le reverse proxy partagé `wc-predictor-nginx-1` (`~/sites/wc-predictor/nginx/nginx.conf`) termine le HTTPS pour idler.gashrod.lol et renvoie vers ce port. Le bloc ajouté est dans `deploy/proxy-idler.conf`.
+- Certificat Let's Encrypt obtenu par le conteneur certbot de wc-predictor, qui le renouvelle tout seul.
 
 Secrets à définir dans le dépôt (environnement `production`) :
 

@@ -4,248 +4,292 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Idler IA</title>
-<meta name="claude:search" content="Jeu idler incrémental sur le thème de l'intelligence artificielle, au design minimaliste. On produit du calcul, on achète huit couches de générateurs en cascade, on monte des niveaux d'intelligence et on entraîne de nouveaux modèles. Dans l'esprit des jeux à très grands nombres comme Antimatter Dimensions.">
+<meta name="claude:search" content="Jeu idler incrémental futuriste sur le thème de l'intelligence artificielle. On produit du calcul, on achète huit couches de générateurs en cascade, on monte des niveaux d'intelligence et on entraîne de nouveaux modèles. Trois thèmes au choix : HUD, terminal et hologramme. Dans l'esprit d'Antimatter Dimensions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@500;700;900&family=Exo+2:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#f7f7f5,#101113);--card:light-dark(#ffffff,#18191c);--line:light-dark(#e7e6e2,#2a2b30);
---ink:light-dark(#141414,#ececec);--mute:light-dark(#6e6d69,#9a9aa0);--faint:light-dark(#a9a8a3,#5c5d63);
---acc:light-dark(#2448e8,#7c95ff);--acc-soft:light-dark(#eef1fe,#1e2440);--on-acc:light-dark(#fff,#0d1020);
---warn:light-dark(#c2410c,#fb923c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* ===== Thèmes : B (HUD, défaut), A (Terminal), C (Hologramme) ===== */
+:root{color-scheme:dark}
+body{--bg:#0b0c10;--img:radial-gradient(circle at 1px 1px,#1b1e26 1px,transparent 0);--imgsz:22px 22px;
+ --panel:#12141a;--panel2:#181a21;--line:#23262f;--ink:#d9dce4;--hi:#fff;--mute:#7d8394;--dim:#4a4f5c;
+ --acc:#c8ff2e;--acc-ink:#0b0c10;--pre:#ff3d71;--pre-ink:#fff;--glow:none;
+ --font:"Exo 2",system-ui,sans-serif;--disp:"Chakra Petch",system-ui,sans-serif;--num:"Chakra Petch",system-ui,sans-serif;
+ --clip:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+ --clipL:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+ --rad:0;--radL:0;--fx:rgba(200,255,46,.4);--fxbig:rgba(255,61,113,.55)}
+body[data-skin=A]{--bg:#030806;--img:linear-gradient(rgba(60,255,170,.035) 1px,transparent 1px);--imgsz:100% 3px;
+ --panel:#04100b;--panel2:#06150f;--line:#0f3a2a;--ink:#b9f5dc;--hi:#d8ffef;--mute:#4f8a72;--dim:#2c5444;
+ --acc:#3dffaa;--acc-ink:#02140c;--pre:#ff4fa3;--pre-ink:#1a0010;--glow:0 0 12px rgba(61,255,170,.35);
+ --font:"JetBrains Mono",ui-monospace,monospace;--disp:"JetBrains Mono",ui-monospace,monospace;--num:"JetBrains Mono",ui-monospace,monospace;
+ --clip:none;--clipL:none;--rad:0;--radL:0;--fx:rgba(61,255,170,.45);--fxbig:rgba(255,79,163,.6)}
+body[data-skin=C]{--bg:#04101a;--img:radial-gradient(ellipse at 50% -10%,rgba(64,200,255,.16),transparent 60%),linear-gradient(#0a2232 1px,transparent 1px),linear-gradient(90deg,#0a2232 1px,transparent 1px);--imgsz:auto,40px 40px,40px 40px;
+ --panel:rgba(10,40,58,.55);--panel2:rgba(95,212,255,.06);--line:#123a51;--ink:#cfe9f5;--hi:#e9f8ff;--mute:#5f8aa0;--dim:#33566a;
+ --acc:#5fd4ff;--acc-ink:#04101a;--pre:#ff7a59;--pre-ink:#1a0700;--glow:0 0 16px rgba(95,212,255,.4);
+ --font:"Exo 2",system-ui,sans-serif;--disp:Orbitron,system-ui,sans-serif;--num:Orbitron,system-ui,sans-serif;
+ --clip:none;--clipL:none;--rad:999px;--radL:12px;--fx:rgba(95,212,255,.45);--fxbig:rgba(255,122,89,.6)}
+
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,h3{margin:0;font-weight:600;line-height:1.2}
-h2{font-size:15px}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);background-image:var(--img);background-size:var(--imgsz);background-attachment:fixed;color:var(--ink);font:15px/1.5 var(--font);font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body[data-skin=A]{font-size:14px}
+h1,h2,h3{margin:0;font-family:var(--disp);font-weight:700;line-height:1.2;color:var(--hi)}
 p{margin:0}
-button,select{font:inherit;color:inherit}
-.muted{color:var(--mute)}
-.small{font-size:13px}
-kbd{font:500 11px Inter,sans-serif;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.55;margin-left:6px}
-
-/* En-tête */
-header{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
-.top{max-width:1180px;margin:0 auto;padding:14px 20px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.brand h1{font-size:16px}
-.pill{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--acc-soft);color:var(--acc);white-space:nowrap}
-.res{text-align:center}
-.res b{display:block;font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:-.02em;line-height:1.1}
-.res span{font-size:13px;color:var(--mute)}
-nav{display:flex;justify-content:flex-end;gap:2px}
-nav button{background:none;border:0;padding:8px 12px;min-height:40px;border-radius:8px;color:var(--mute);font-weight:500;cursor:pointer;position:relative}
-nav button:hover{color:var(--ink)}
-nav button[aria-selected=true]{color:var(--ink);background:var(--card);box-shadow:0 0 0 1px var(--line)}
-nav button.new::after{content:"";position:absolute;top:8px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
-.goal{max-width:1180px;margin:0 auto;padding:0 20px 12px;display:flex;align-items:center;gap:12px}
-.goal p{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
-.goal p b{font-weight:600;color:var(--ink)}
-.goal .bar{flex:1;max-width:240px;margin-left:auto}
-
-.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-
-main{max-width:1180px;margin:0 auto;padding:20px 20px 96px}
-.view{display:none}.view.on{display:block}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
-@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
-.pad{padding:16px}
-.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+button,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:20px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 /* Boutons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:500;cursor:pointer;white-space:nowrap}
-.btn:hover:not(:disabled){border-color:var(--faint)}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
-.btn.pri:hover:not(:disabled){filter:brightness(1.08)}
-.btn:disabled{cursor:default;color:var(--faint);background:transparent;border-color:var(--line)}
-.btn.full{width:100%}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
-.seg button{border:0;background:none;padding:6px 10px;border-radius:6px;min-height:34px;font-size:13px;font-weight:500;color:var(--mute);cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--acc-soft);color:var(--acc)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:6px 14px;border:1px solid transparent;background:var(--panel2);color:var(--ink);font-family:var(--disp);font-weight:600;cursor:pointer;white-space:nowrap;clip-path:var(--clip);border-radius:var(--rad);transition:filter .15s}
+.btn:hover:not(:disabled){filter:brightness(1.25)}
+.btn.ok{background:var(--acc);color:var(--acc-ink);box-shadow:var(--glow)}
+.btn:disabled{cursor:default;color:var(--dim);background:transparent;border-color:var(--line)}
+.btn.pre.ok{background:var(--pre);color:var(--pre-ink)}
+body[data-skin=A] .btn{background:transparent;border-color:#1f6b4d;color:var(--acc)}
+body[data-skin=A] .btn.ok{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+body[data-skin=A] .btn.pre.ok{background:var(--pre);border-color:var(--pre);color:var(--pre-ink)}
+body[data-skin=A] .btn:disabled{color:var(--dim);border-color:#123526}
+body[data-skin=C] .btn{border-color:#1d4a63;color:#9fe2ff}
+body[data-skin=C] .btn.ok{border-color:var(--acc);color:var(--acc-ink)}
+body[data-skin=C] .btn.pre.ok{border-color:var(--pre);box-shadow:0 0 16px rgba(255,122,89,.4)}
+body[data-skin=C] .btn:disabled{border-color:#0f2c3d;color:var(--dim)}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+.seg .btn[aria-pressed=true],body[data-skin] .seg .btn[aria-pressed=true]{background:transparent;color:var(--acc);border-color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+
+/* En-tête */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;padding-block:18px}
+.brand b{display:block;font:700 18px var(--disp);color:var(--hi);letter-spacing:.04em}
+body[data-skin=C] .brand b{font-weight:900;letter-spacing:.1em;font-size:16px}
+.brand small{color:var(--mute);font-size:13px}
+.res{text-align:center;position:relative}
+.res .k{font-size:13px;color:var(--mute)}
+.res b{display:block;font:700 clamp(30px,4.6vw,44px)/1.05 var(--num);color:var(--hi)}
+body[data-skin=A] .res b{color:var(--acc);font-weight:800;text-shadow:0 0 18px rgba(61,255,170,.45)}
+body[data-skin=C] .res b{text-shadow:0 0 24px rgba(64,200,255,.55)}
+.res small{color:var(--acc);font-weight:600;font-size:13px}
+#prest{justify-self:end;display:flex;flex-direction:column;gap:0;padding:10px 22px;min-height:56px;clip-path:var(--clipL);border-radius:var(--rad);background:var(--panel2);color:var(--mute);border:1px solid var(--line)}
+#prest b{font:700 15px var(--disp)}
+#prest small{font:500 12px var(--font);opacity:.85}
+#prest.ok{background:var(--pre);color:var(--pre-ink);border-color:var(--pre);cursor:pointer}
+body[data-skin=A] #prest{border-color:var(--pre);color:var(--pre);background:rgba(255,79,163,.06)}
+body[data-skin=A] #prest.ok{background:var(--pre);color:var(--pre-ink)}
+nav{border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;min-height:44px;color:var(--mute);font:600 15px var(--disp);cursor:pointer;position:relative}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
+body[data-skin=A] nav button[aria-selected=true]{background:var(--acc);color:var(--acc-ink)}
+body[data-skin=C] nav button{border:0;border-radius:999px;margin-block:6px;min-height:36px;font-size:13px}
+body[data-skin=C] nav button[aria-selected=true]{background:var(--acc);color:var(--acc-ink)}
+nav button.new::after{content:"";position:absolute;top:8px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--pre)}
+.goal{display:flex;gap:16px;align-items:center;padding-block:12px;font-size:14px;color:var(--mute)}
+.goal b{color:var(--hi);font-weight:600}
+.goal .bar{flex:1;max-width:280px;margin-left:auto}
+.bar{height:4px;background:var(--line);overflow:hidden;border-radius:var(--rad)}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+body[data-skin=C] .bar i{background:linear-gradient(90deg,#2aa6e0,#7ee3ff)}
+
+main{padding-bottom:40px}
+.view{display:none}.view.on{display:block}
+
+/* Contrôles */
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding-block:4px 12px}
+.ctl .l{display:flex;gap:8px;flex-wrap:wrap}
+#click{min-width:200px}
+#click small{font:500 12px var(--font);opacity:.75}
 
 /* Couches */
-.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 72px 168px;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
-.rows .row:last-child{border-bottom:0}
-.row.th{padding-block:8px;font-size:12px;color:var(--mute)}
-.row .nm{font-weight:600}
-.row .sub{font-size:12px;color:var(--mute)}
-.row .qty{font-weight:600}
-.row .mul{color:var(--mute);font-size:13px;text-align:right}
-.row .btn{width:100%;justify-content:space-between;font-size:13px;padding-inline:10px}
-.row .btn em{font-style:normal;font-weight:400}
-.row .btn.pri{background:var(--acc-soft);border-color:transparent;color:var(--acc);font-weight:600}
-.row .btn.pri:hover{border-color:var(--acc);filter:none}
-.tick{display:flex;gap:2px;margin-top:5px}
-.tick i{flex:1;height:3px;border-radius:1px;background:var(--line);max-width:10px}
-.tick i.on{background:var(--acc)}
-.row.next{color:var(--faint)}
-.row.next .nm{font-weight:500}
-.row.next .sub{color:var(--faint)}
-@media(max-width:640px){
- .row{grid-template-columns:minmax(0,1fr) 136px;grid-template-areas:"n b" "q b";row-gap:2px}
- .row .c1{grid-area:n}.row .c2{grid-area:q;display:flex;gap:8px;align-items:center}.row .c2 .tick{flex:1;margin:0}.row .mul{display:none}.row .c4{grid-area:b}
- .row.th{display:none}
- .row .btn{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25;padding-block:6px}
-}
+.rows{display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.7fr) 200px;gap:14px;align-items:center;padding:9px 14px;background:var(--panel);border-left:3px solid var(--line);border-radius:var(--radL)}
+.row.can{border-left-color:var(--acc)}
+.row .n b{display:block;font:600 16px var(--disp);color:var(--hi)}
+.row .n small,.row .q small,.row .m{color:var(--mute);font-size:12px}
+.row .m{font:500 14px var(--num);color:var(--mute)}
+.row .q{font:600 15px var(--num);color:var(--hi)}
+.row .q small{display:block;font-weight:400}
+.ticks{display:flex;gap:2px;margin-top:5px}
+.ticks i{flex:1;height:3px;max-width:12px;background:var(--line);border-radius:2px}
+.ticks i.on{background:var(--acc)}
+.row .btn{width:100%;justify-content:space-between}
+.row .btn em{font-style:normal;font-family:var(--num);font-weight:500}
+.row.lock{opacity:.45}
+body[data-skin=A] .rows{gap:0}
+body[data-skin=A] .row{background:none;border-left:0;border-bottom:1px dashed var(--line);padding-inline:0}
+body[data-skin=A] .row .n b{font-size:14px;font-weight:800}
+body[data-skin=C] .row{border:1px solid var(--line);border-radius:10px}
+body[data-skin=C] .row.can{border-color:#1d5a7a}
+body[data-skin=C] .row .m,body[data-skin=C] .row .q{font-size:13px}
+body[data-skin=C] .ticks i.on{box-shadow:0 0 6px var(--acc)}
 
-/* Colonne de droite */
-.side{display:flex;flex-direction:column;gap:12px}
-#click{width:100%;min-height:72px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;user-select:none;touch-action:manipulation;transition:transform .06s}
-#click:hover{border-color:var(--faint)}
-#click:active{transform:scale(.98)}
-#click b{font-size:15px}
-#click span{font-size:13px;color:var(--mute)}
-.reset h3{font-size:15px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.reset h3 span{font-weight:500;color:var(--mute);font-size:13px}
-.reset .desc{font-size:13px;color:var(--mute);margin:4px 0 12px}
-.reset .bar{margin-bottom:10px}
-.reset dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;margin:0 0 12px}
-.reset dt{color:var(--mute)}.reset dd{margin:0;text-align:right}
-.reset dd.gain{color:var(--acc);font-weight:600}
+/* Resets */
+.resets{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;padding-block:16px}
+.rs{display:flex;flex-direction:column;gap:8px;padding:14px 16px;background:var(--panel);clip-path:var(--clipL);border-radius:var(--radL)}
+.rs h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:17px}
+.rs h3 small{font:500 13px var(--font);color:var(--mute)}
+.rs p{font-size:13px;color:var(--mute)}
+.rs p b{color:var(--ink);font-weight:600}
+.rs .btn{width:100%}
+body[data-skin=A] .rs{border:1px solid #1f6b4d;background:none}
+body[data-skin=A] .rs h3{color:var(--acc);font-size:15px}
+body[data-skin=A] .rs.p{border-color:var(--pre)}body[data-skin=A] .rs.p h3{color:var(--pre)}
+body[data-skin=C] .rs{border:1px solid var(--line)}
+body[data-skin=C] .rs h3{font-size:14px;letter-spacing:.04em}
+body[data-skin=C] .rs.p{border-color:#5a2c22}
+.foot .bar{height:20px;position:relative}
+.foot .bar span{position:absolute;inset:0;display:grid;place-items:center;font:600 12px var(--font);color:#fff;text-shadow:0 0 3px #000,0 0 6px #000}
 
 /* Modèle */
-.mhead{display:flex;flex-wrap:wrap;gap:24px;align-items:end;justify-content:space-between;margin-bottom:8px}
-.mhead .big{font-size:32px;font-weight:700;letter-spacing:-.02em;color:var(--acc);line-height:1.1}
+.mhead{display:flex;flex-wrap:wrap;gap:24px;align-items:end;justify-content:space-between;padding-block:16px 4px}
+.mhead .big{font:700 34px/1.1 var(--num);color:var(--pre)}
 .stats{display:flex;gap:28px;flex-wrap:wrap}
-.stats div{font-size:13px;color:var(--mute)}.stats b{display:block;color:var(--ink);font-size:15px}
+.stats div{font-size:13px;color:var(--mute)}.stats b{display:block;color:var(--hi);font:600 16px var(--num)}
 .ugroup{margin-top:20px}
-.ugroup h2{margin-bottom:8px;color:var(--mute);font-weight:500;font-size:13px}
+.ugroup h2{font-size:14px;color:var(--mute);margin-bottom:8px}
 .upg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.u{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;min-height:104px}
-.u:hover:not(:disabled){border-color:var(--acc)}
-.u b{font-weight:600}
+.u{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;background:var(--panel);border:1px solid var(--line);clip-path:var(--clipL);border-radius:var(--radL);cursor:pointer;min-height:108px}
+.u:hover:not(:disabled){border-color:var(--pre)}
+.u b{font:600 15px var(--disp);color:var(--hi)}
 .u span{color:var(--mute);font-size:13px;flex:1}
-.u em{font-style:normal;font-size:13px;font-weight:600;color:var(--acc)}
+.u em{font-style:normal;font:600 13px var(--num);color:var(--pre)}
 .u:disabled{cursor:default}
-.u.cant{color:var(--mute)}
-.u.cant em{color:var(--faint)}
-.u.own{background:var(--acc-soft);border-color:transparent}
-.u.own em{color:var(--mute);font-weight:500}
+.u.cant{opacity:.55}
+.u.own{border-color:var(--acc)}
+.u.own em{color:var(--acc)}
 
-/* Progression */
-.step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+/* Progression et options */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;padding-block:16px;align-items:start}
+.card{background:var(--panel);padding:16px;clip-path:var(--clipL);border-radius:var(--radL)}
+body[data-skin=A] .card{background:none;border:1px solid var(--line)}
+body[data-skin=C] .card{border:1px solid var(--line)}
+.card h2{font-size:16px;margin-bottom:4px}
+.card>p{font-size:13px;color:var(--mute)}
+.step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .step:last-child{border-bottom:0}
-.step .d{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;border:1px solid var(--line);color:var(--faint)}
-.step.done .d{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.step.cur .d{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
-.step.lock{color:var(--faint)}
-.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
-.a{padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:13px;color:var(--faint)}
+.step .d{width:30px;height:30px;display:grid;place-items:center;font:700 13px var(--num);border:1px solid var(--line);color:var(--dim);border-radius:var(--rad)}
+.step.done .d{background:var(--mute);color:var(--bg);border-color:var(--mute)}
+.step.cur .d{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.step b{color:var(--hi)}.step p{font-size:13px;color:var(--mute)}
+.step.lock b{color:var(--dim)}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:10px}
+.a{padding:10px 12px;border:1px solid var(--line);font-size:13px;color:var(--dim);border-radius:var(--radL)}
 .a b{display:block;font-weight:600}
-.a.got{color:var(--mute);background:var(--acc-soft);border-color:transparent}
-.a.got b{color:var(--ink)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
-
-/* Options */
-.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.a.got{border-color:var(--acc);color:var(--mute)}
+.a.got b{color:var(--hi)}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .opt:last-child{border-bottom:0}
-.opt label{font-weight:500}
+.opt label,.opt>span{font-weight:500}
 select.btn{padding-right:8px}
-textarea{width:100%;min-height:80px;font:13px ui-monospace,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:10px}
-.danger{color:var(--warn)!important}
+.skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.skin{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);background:none;cursor:pointer;text-align:left;border-radius:6px}
+.skin[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.skin i{display:flex;height:34px;border-radius:3px;overflow:hidden}
+.skin i span{flex:3}.skin i span+span{flex:1}.skin i span+span+span{flex:1}
+.skin b{font-size:13px;font-weight:600}
+.skin small{font-size:12px;color:var(--mute)}
+textarea{width:100%;min-height:80px;font:13px ui-monospace,monospace;padding:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:10px;border-radius:4px}
+.danger{color:var(--pre)!important}
 
-/* Notifications et dialogue */
+/* Notifications, dialogue */
 #toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;z-index:6;pointer-events:none}
-.toast{background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;animation:in .2s}
-@keyframes in{from{opacity:0;transform:translateY(6px)}}
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;place-items:center;padding:16px;z-index:7}
+.toast{background:var(--panel2);border:1px solid var(--acc);color:var(--hi);padding:8px 14px;font-size:13px;animation:tin .2s;clip-path:var(--clip);border-radius:var(--radL);backdrop-filter:blur(6px)}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:7}
 .dlg.on{display:grid}
-.dlg .card{max-width:400px;width:100%;padding:20px}
-.dlg h2{font-size:17px;margin-bottom:6px}
+.dlg .card{max-width:420px;width:100%;padding:22px;background:var(--bg);border:1px solid var(--line)}
+.dlg h2{font-size:18px;margin-bottom:6px}
 .dlg ul{margin:10px 0 18px;padding-left:18px;font-size:14px;color:var(--mute)}
 .dlg .acts{display:flex;gap:8px;justify-content:flex-end}
+kbd{font:500 11px var(--font);opacity:.6;margin-left:4px}
 
-/* Mobile : onglets en bas */
-@media(max-width:720px){
- .top{grid-template-columns:minmax(0,1fr) auto;padding:10px 16px}
+/* Retours visuels gradués */
+#fxl{position:fixed;inset:0;pointer-events:none;z-index:5}
+.float{position:fixed;pointer-events:none;font:800 16px var(--num);color:var(--acc);text-shadow:0 0 8px var(--acc);animation:fup .8s ease-out forwards;z-index:6}
+@keyframes fup{to{transform:translateY(-48px);opacity:0}}
+.flash{animation:flash .45s}
+@keyframes flash{0%{filter:brightness(1.9)}100%{filter:none}}
+#fxl.pulse{animation:pulse 1s}
+#fxl.big{animation:pulsebig 1.6s}
+@keyframes pulse{0%{box-shadow:inset 0 0 0 0 transparent}35%{box-shadow:inset 0 0 140px 10px var(--fx)}100%{box-shadow:inset 0 0 0 0 transparent}}
+@keyframes pulsebig{0%{box-shadow:inset 0 0 0 0 transparent;background:transparent}20%{box-shadow:inset 0 0 220px 40px var(--fxbig);background:rgba(255,255,255,.06)}100%{box-shadow:inset 0 0 0 0 transparent;background:transparent}}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+body.lowfx .float{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Mobile */
+@media(max-width:760px){
+ .wrap{padding-inline:14px}
+ .top{grid-template-columns:minmax(0,1fr) auto;padding-block:12px}
  .res{text-align:right}
- nav{position:fixed;left:0;right:0;bottom:0;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:4}
- nav button{flex:1;font-size:13px}
- nav button[aria-selected=true]{box-shadow:none;background:var(--acc-soft);color:var(--acc)}
- .goal{padding:0 16px 10px}.goal p{white-space:normal}.goal .bar{display:none}
- main{padding:16px 16px 96px}
- #toasts{bottom:76px;left:16px}
+ #prest{grid-column:1/-1;justify-self:stretch;align-items:center}
+ .goal{flex-wrap:wrap}.goal .bar{display:none}
+ .row{grid-template-columns:minmax(0,1fr) 146px;grid-template-areas:"n b" "q b";row-gap:2px}
+ .row .n{grid-area:n}.row .q{grid-area:q}.row .m{display:none}.row .bt{grid-area:b}
+ .row .btn{flex-direction:column;align-items:flex-start;gap:0;line-height:1.2}
+ #click{flex:1}
  kbd{display:none}
+ .skins{grid-template-columns:minmax(0,1fr)}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body>
+<body data-skin="B">
+<div id="fxl"></div>
+<div id="app">
 <header>
-  <div class="top">
-    <div class="brand"><h1>Idler IA</h1><span class="pill" id="model">Perceptron</span></div>
-    <div class="res"><b id="flop">10</b><span><span id="rate">0</span> FLOP/s</span></div>
-    <nav id="tabs" role="tablist">
-      <button role="tab" data-v="calc" aria-selected="true">Calcul</button>
-      <button role="tab" data-v="model" id="tab-model" hidden>Modèle</button>
-      <button role="tab" data-v="prog">Progression</button>
-      <button role="tab" data-v="opt">Options</button>
-    </nav>
+  <div class="wrap top">
+    <div class="brand"><b>IDLER IA</b><small id="model">Perceptron</small></div>
+    <div class="res" id="res"><span class="k">Puissance de calcul</span><b id="flop">10</b><small>+<span id="rate">0</span> FLOP/s</small></div>
+    <button id="prest" class="pre" disabled><b id="prestt">Entraîner le Transformeur</b><small id="prests">disponible à 1e100 FLOP</small></button>
   </div>
-  <div class="goal"><p id="goal"></p><div class="bar"><i id="goalbar"></i></div></div>
+  <nav><div class="wrap" role="tablist" id="tabs">
+    <button role="tab" data-v="calc" aria-selected="true">Calcul</button>
+    <button role="tab" data-v="model" id="tab-model" hidden>Modèle</button>
+    <button role="tab" data-v="prog">Progression</button>
+    <button role="tab" data-v="opt">Options</button>
+  </div></nav>
+  <div class="wrap goal"><p id="goal"></p><div class="bar"><i id="goalbar"></i></div></div>
 </header>
 
 <main>
-  <section class="view on" id="v-calc">
-    <div class="cols">
-      <div class="card">
-        <div class="head">
-          <h2>Couches de calcul</h2>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <div class="seg" role="group" aria-label="Quantité à l'achat" id="mode">
-              <button data-m="1">×1</button><button data-m="10" aria-pressed="true">Jusqu'à 10</button><button data-m="max">Max</button>
-            </div>
-            <button class="btn" id="bmax">Tout acheter<kbd>M</kbd></button>
-          </div>
+  <section class="view on wrap" id="v-calc">
+    <div class="ctl">
+      <div class="l">
+        <button class="btn ok" id="click">Calculer <span id="clickv">+1</span><kbd>Espace</kbd></button>
+        <div class="seg" role="group" aria-label="Quantité à l'achat" id="mode">
+          <button class="btn" data-m="1">×1</button><button class="btn" data-m="10" aria-pressed="true">Jusqu'à 10</button><button class="btn" data-m="max">Max</button>
         </div>
-        <div class="row th"><div>Couche</div><div>Quantité</div><div style="text-align:right">Multiplicateur</div><div></div></div>
-        <div class="row">
-          <div class="c1"><div class="nm">Horloge</div><div class="sub" id="clksub"></div></div>
-          <div class="c2"><div class="qty" id="clkq">0</div></div>
-          <div class="mul" id="clkm">×1</div>
-          <div class="c4"><button class="btn" id="bclk"></button></div>
-        </div>
-        <div class="rows" id="tiers"></div>
       </div>
-
-      <aside class="side">
-        <button id="click"><b>Calculer à la main</b><span><span id="clickv">+1</span> FLOP par clic<kbd>Espace</kbd></span></button>
-
-        <div class="card pad reset">
-          <h3>Intelligence <span id="lvlcur"></span></h3>
-          <p class="desc">Remet le calcul et les couches à zéro, en échange d'un multiplicateur permanent sur toute la production.</p>
-          <div class="bar"><i id="lvlbar"></i></div>
-          <dl><dt>Il faut</dt><dd id="lvlreq"></dd><dt>Tu gagnes</dt><dd class="gain" id="lvlgain"></dd></dl>
-          <button class="btn pri full" id="blvl">Monter de niveau<kbd>I</kbd></button>
-        </div>
-
-        <div class="card pad reset" id="r-perc" hidden>
-          <h3>Percée <span id="perccur"></span></h3>
-          <p class="desc">Remet aussi l'intelligence à zéro. En échange, l'horloge devient plus efficace pour le reste de la partie.</p>
-          <div class="bar"><i id="percbar"></i></div>
-          <dl><dt>Il faut</dt><dd id="percreq"></dd><dt>Tu gagnes</dt><dd class="gain" id="percgain"></dd></dl>
-          <button class="btn pri full" id="bperc">Faire une percée<kbd>P</kbd></button>
-        </div>
-
-        <div class="card pad reset">
-          <h3>Entraînement <span id="traincur"></span></h3>
-          <p class="desc">Recommence tout pour entraîner un nouveau modèle. Rapporte des Paramètres, qui achètent des améliorations définitives.</p>
-          <div class="bar"><i id="trainbar"></i></div>
-          <dl><dt>Il faut</dt><dd>10<sup>100</sup> FLOP</dd><dt>Tu gagnes</dt><dd class="gain" id="traingain"></dd></dl>
-          <button class="btn pri full" id="btrain">Entraîner<kbd>T</kbd></button>
-        </div>
-      </aside>
+      <button class="btn" id="bmax">Tout acheter<kbd>M</kbd></button>
     </div>
+    <div class="rows">
+      <div class="row" id="clkrow">
+        <div class="n"><b>Horloge</b><small id="clksub"></small></div>
+        <div class="q"><span id="clkq">0</span><small>niveaux</small></div>
+        <div class="m" id="clkm">×1</div>
+        <div class="bt"><button class="btn" id="bclk"></button></div>
+      </div>
+      <div class="rows" id="tiers"></div>
+    </div>
+    <div class="resets">
+      <div class="rs">
+        <h3>Niveau d'intelligence <small id="lvlcur"></small></h3>
+        <p id="lvlp"></p>
+        <div class="bar"><i id="lvlbar"></i></div>
+        <button class="btn" id="blvl">Monter de niveau<kbd>I</kbd></button>
+      </div>
+      <div class="rs p" id="r-perc" hidden>
+        <h3>Percée <small id="perccur"></small></h3>
+        <p id="percp"></p>
+        <div class="bar"><i id="percbar"></i></div>
+        <button class="btn pre" id="bperc">Faire une percée<kbd>P</kbd></button>
+      </div>
+    </div>
+    <div class="foot"><div class="bar"><i id="trainbar"></i><span id="trains"></span></div></div>
   </section>
 
-  <section class="view" id="v-model">
+  <section class="view wrap" id="v-model">
     <div class="mhead">
-      <div><p class="muted small">Paramètres disponibles</p><div class="big" id="pv">0</div></div>
+      <div><p class="k" style="color:var(--mute);font-size:13px">Paramètres disponibles</p><div class="big" id="pv">0</div></div>
       <div class="stats">
         <div>Génération<b id="mgen">1</b></div>
         <div>Bonus de génération<b id="mbonus">×1,2</b></div>
@@ -256,56 +300,48 @@ textarea{width:100%;min-height:80px;font:13px ui-monospace,monospace;padding:8px
     <div id="ugroups"></div>
   </section>
 
-  <section class="view" id="v-prog">
+  <section class="view wrap" id="v-prog">
     <div class="grid2">
-      <div class="card pad">
-        <h2>Modèles</h2>
-        <p class="muted small" style="margin:4px 0 6px">Chaque couche de rebirth fait passer l'IA à une nouvelle architecture, avec sa propre ressource.</p>
-        <div id="road"></div>
-      </div>
-      <div class="card pad">
-        <h2>Jalons <span class="muted small" id="achn"></span></h2>
-        <p class="muted small" style="margin:4px 0 12px">Chaque jalon donne +5 % de production.</p>
-        <div class="ach" id="achs"></div>
-      </div>
+      <div class="card"><h2>Modèles</h2><p>Chaque couche de rebirth fait passer l'IA à une nouvelle architecture, avec sa propre ressource.</p><div id="road"></div></div>
+      <div class="card"><h2>Jalons <small id="achn" style="color:var(--mute);font:500 13px var(--font)"></small></h2><p>Chaque jalon donne +5 % de production.</p><div class="ach" id="achs"></div></div>
     </div>
   </section>
 
-  <section class="view" id="v-opt">
+  <section class="view wrap" id="v-opt">
     <div class="grid2">
-      <div class="card pad">
-        <h2>Affichage et confort</h2>
+      <div class="card">
+        <h2>Thème</h2>
+        <div class="skins" id="skins"></div>
+        <div class="opt" style="margin-top:8px"><label for="o-fx">Effets visuels</label><select id="o-fx" class="btn"><option value="full">Complets</option><option value="low">Réduits</option></select></div>
+      </div>
+      <div class="card">
+        <h2>Confort</h2>
         <div class="opt"><label for="o-not">Notation</label><select id="o-not" class="btn"><option value="sci">Scientifique</option><option value="eng">Ingénieur</option></select></div>
         <div class="opt"><label for="o-conf">Confirmer avant un reset</label><select id="o-conf" class="btn"><option value="1">Oui</option><option value="0">Non</option></select></div>
         <div class="opt"><label for="o-auto">Automatisation</label><select id="o-auto" class="btn"><option value="1">Active</option><option value="0">En pause</option></select></div>
-        <p class="muted small" style="padding-top:10px">Raccourcis : Espace calculer · 1 à 8 acheter une couche · M tout acheter · C horloge · I intelligence · P percée · T entraîner</p>
+        <p style="padding-top:10px;font-size:13px;color:var(--mute)">Raccourcis : Espace calculer · 1 à 8 acheter une couche · M tout acheter · C horloge · I intelligence · P percée · T entraîner</p>
       </div>
-      <div class="card pad">
+      <div class="card">
         <h2>Sauvegarde</h2>
-        <p class="muted small" style="margin-top:4px">Automatique toutes les 10 secondes. La production continue hors ligne, jusqu'à 8 heures.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-          <button class="btn" id="bsave">Sauvegarder</button><button class="btn" id="bexp">Exporter</button><button class="btn" id="bimp">Importer</button>
-        </div>
+        <p>Automatique toutes les 10 secondes. La production continue hors ligne, jusqu'à 8 heures.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="bsave">Sauvegarder</button><button class="btn" id="bexp">Exporter</button><button class="btn" id="bimp">Importer</button></div>
         <textarea id="savetxt" aria-label="Code de sauvegarde" placeholder="Colle ici un code de sauvegarde pour l'importer"></textarea>
       </div>
-      <div class="card pad">
-        <h2>Statistiques</h2>
-        <div id="stats" class="small" style="margin-top:4px"></div>
-      </div>
-      <div class="card pad">
-        <h2>Développement</h2>
-        <p class="muted small" style="margin-top:4px">Outils de test, à retirer avant la sortie.</p>
+      <div class="card"><h2>Statistiques</h2><div id="stats"></div></div>
+      <div class="card">
+        <h2>Développement</h2><p>Outils de test, à retirer avant la sortie.</p>
         <div class="opt"><label for="o-speed">Vitesse du temps</label><select id="o-speed" class="btn"><option>1</option><option>10</option><option>100</option></select></div>
         <div class="opt"><span>Effacer la partie</span><button class="btn danger" id="breset">Tout effacer</button></div>
       </div>
     </div>
   </section>
 </main>
+</div>
 
 <div id="toasts" aria-live="polite"></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt">
-  <div class="card"><h2 id="dlgt"></h2><p class="muted" id="dlgp"></p><ul id="dlgl"></ul>
-  <div class="acts"><button class="btn" id="dlgno">Annuler</button><button class="btn pri" id="dlgok">Confirmer</button></div></div>
+  <div class="card"><h2 id="dlgt"></h2><p id="dlgp" style="color:var(--mute)"></p><ul id="dlgl"></ul>
+  <div class="acts"><button class="btn" id="dlgno">Annuler</button><button class="btn ok" id="dlgok">Confirmer</button></div></div>
 </div>
 
 <script src="core.js"></script>
@@ -313,8 +349,12 @@ textarea{width:100%;min-height:80px;font:13px ui-monospace,monospace;padding:8px
 {
 const C = window.IdleCore, $ = id => document.getElementById(id);
 const KEY = 'idler-ia-save-v1';
-// Pluriels des couches, pour des phrases lisibles
 const PL = ['neurones', 'couches denses', "têtes d'attention", 'puces GPU', 'baies de serveurs', 'datacenters', 'campus de calcul', 'sphères orbitales'];
+const SKINS = [
+  ['B', 'HUD', 'Graphite et vert acide', ['#12141a', '#c8ff2e', '#ff3d71']],
+  ['A', 'Terminal', 'Phosphore sur noir', ['#030806', '#3dffaa', '#ff4fa3']],
+  ['C', 'Hologramme', 'Bleu profond lumineux', ['#04101a', '#5fd4ff', '#ff7a59']]
+];
 let S, speed = 1, mode = '10', last = performance.now();
 
 // ---------- Format ----------
@@ -334,6 +374,15 @@ const lvlName = l => C.LEVELS[Math.min(l, C.LEVELS.length - 1)] + (l >= C.LEVELS
 const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const setHTML = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; } };
 const setW = (el, p) => { el.style.width = Math.max(0, Math.min(100, p)) + '%'; };
+
+// ---------- Retours visuels : 1 clic, 2 achat, 3 niveau/percée, 4 entraînement ----------
+const replay = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+const fx = {
+  click(x) { const r = $('res').getBoundingClientRect(), f = document.createElement('div'); f.className = 'float'; f.textContent = '+' + fmt(x); f.style.left = Math.min(innerWidth - 110, r.left + r.width / 2 - 30 + Math.random() * 60) + 'px'; f.style.top = (r.top + 18) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 850); },
+  buy(el) { if (el) replay(el, 'flash'); },
+  level() { if (S.opt.fx !== 'low') replay($('fxl'), 'pulse'); },
+  big() { replay($('fxl'), S.opt.fx === 'low' ? 'pulse' : 'big'); if (S.opt.fx !== 'low') replay($('app'), 'shake'); }
+};
 
 function toast(m) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = m;
@@ -356,7 +405,7 @@ function load(raw) {
   const f = C.fresh();
   const d = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : {};
   const s = Object.assign(f, d, { t: f.t.map((x, i) => Object.assign(x, d.t?.[i] || {})), up: d.up || {}, auto: Object.assign(f.auto, d.auto || {}), ach: d.ach || [] });
-  s.opt = Object.assign({ not: 'sci', conf: true, mode: '10' }, d.opt || {});
+  s.opt = Object.assign({ not: 'sci', conf: true, mode: '10', skin: 'B', fx: 'full' }, d.opt || {});
   return s;
 }
 function save(loud) {
@@ -373,94 +422,83 @@ function offline() {
 }
 
 // ---------- Achats ----------
-function costFor(i) {
-  const t = S.t[i], c = C.tierCost(i, t.b);
-  return mode === '10' ? c * (10 - t.b % 10) : c;
-}
+function costFor(i) { const t = S.t[i], c = C.tierCost(i, t.b); return mode === '10' ? c * (10 - t.b % 10) : c; }
 function buy(i) {
   if (i >= C.unlocked(S)) return 0;
-  if (mode === '1') return C.buyTier(S, i, false);
-  if (mode === '10') { // complète le lot de 10 en cours, seulement si on peut tout payer
-    const t = S.t[i], left = 10 - t.b % 10, cost = costFor(i);
-    if (S.c < cost) return 0;
-    S.c -= cost; t.a += left; t.b += left; return left;
-  }
-  return C.buyTier(S, i, true);
+  let n = 0;
+  if (mode === '1') n = C.buyTier(S, i, false);
+  else if (mode === '10') { const t = S.t[i], left = 10 - t.b % 10, cost = costFor(i); if (S.c >= cost) { S.c -= cost; t.a += left; t.b += left; n = left; } }
+  else n = C.buyTier(S, i, true);
+  if (n) fx.buy(T[i].el);
+  return n;
 }
-function maxAll() { C.buyClock(S, true); for (let i = 7; i >= 0; i--) C.buyTier(S, i, true); }
+function maxAll() { let n = C.buyClock(S, true); for (let i = 7; i >= 0; i--) { const k = C.buyTier(S, i, true); if (k) fx.buy(T[i].el); n += k; } if (n) fx.buy($('clkrow')); }
 
 // ---------- Construction ----------
 const T = C.TIERS.map((t, i) => {
   const el = document.createElement('div'); el.className = 'row';
-  el.innerHTML = `<div class="c1"><div class="nm">${t.n}</div><div class="sub"></div></div>
-    <div class="c2"><div class="qty"></div><div class="tick" title="Progression vers le prochain doublement">${'<i></i>'.repeat(10)}</div></div>
-    <div class="mul"></div><div class="c4"><button class="btn"></button></div>`;
+  el.innerHTML = `<div class="n"><b>${t.n}</b><small></small></div><div class="q"><span></span><div class="ticks" title="Progression vers le prochain doublement">${'<i></i>'.repeat(10)}</div></div><div class="m"></div><div class="bt"><button class="btn"></button></div>`;
   $('tiers').appendChild(el);
-  const btn = el.querySelector('button');
-  btn.onclick = () => buy(i);
-  return { el, sub: el.querySelector('.sub'), qty: el.querySelector('.qty'), mul: el.querySelector('.mul'), btn, ticks: [...el.querySelectorAll('.tick i')] };
+  const btn = el.querySelector('button'); btn.onclick = () => buy(i);
+  return { el, sub: el.querySelector('small'), qty: el.querySelector('.q span'), mul: el.querySelector('.m'), btn, ticks: [...el.querySelectorAll('.ticks i')] };
 });
-function btnCost(b, label, cost, ok) {
-  setHTML(b, `<span>${label}</span><em>${fmt(cost)}</em>`);
-  b.disabled = !ok; b.classList.toggle('pri', ok);
-}
+function btnCost(b, label, cost, ok) { setHTML(b, `<span>${label}</span><em>${fmt(cost)}</em>`); b.disabled = !ok; b.classList.toggle('ok', ok); }
 
-const GROUPS = [
-  ['Production', ['poids', 'rl', 'echelle', 'fine', 'clic']],
-  ['Automatisation', ['auto1', 'auto2', 'horl', 'autoint']],
-  ['Raccourcis et suite', ['curri', 'percee', 'distil']]
-];
+const GROUPS = [['Production', ['poids', 'rl', 'echelle', 'fine', 'clic']], ['Automatisation', ['auto1', 'auto2', 'horl', 'autoint']], ['Raccourcis et suite', ['curri', 'percee', 'distil']]];
 const U = {};
 $('ugroups').innerHTML = GROUPS.map(([g, ids]) => `<div class="ugroup"><h2>${g}</h2><div class="upg">${ids.map(id => `<button class="u" data-u="${id}"></button>`).join('')}</div></div>`).join('');
 C.UPG.forEach(u => {
   const b = document.querySelector(`[data-u="${u.id}"]`); if (!b) return;
   b.innerHTML = `<b>${u.n}</b><span>${u.d}</span><em></em>`;
-  b.onclick = () => { if (C.buyUpg(S, u.id)) { toast(u.n + ' acquis'); save(); } };
+  b.onclick = () => { if (C.buyUpg(S, u.id)) { fx.buy(b); fx.level(); toast(u.n + ' acquis'); save(); } };
   U[u.id] = { u, b, em: b.querySelector('em') };
 });
 const A = C.ACH.map(([n]) => { const d = document.createElement('div'); d.className = 'a'; d.innerHTML = '<b></b><span>+5 %</span>'; d.firstChild.textContent = n; $('achs').appendChild(d); return d; });
+$('skins').innerHTML = SKINS.map(([k, n, d, c]) => `<button class="skin" data-s="${k}"><i>${c.map(x => `<span style="background:${x}"></span>`).join('')}</i><b>${n}${k === 'B' ? ' (défaut)' : ''}</b><small>${d}</small></button>`).join('');
+document.querySelectorAll('.skin').forEach(b => b.onclick = () => setSkin(b.dataset.s));
+function setSkin(k) {
+  S.opt.skin = k; document.body.dataset.skin = k;
+  document.querySelectorAll('.skin').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === k));
+}
 
 function drawRoad() {
   const L = C.layer(S);
-  $('road').innerHTML = C.LAYERS.map((l, i) => `<div class="step ${i < L ? 'done' : i === L ? 'cur' : 'lock'}"><div class="d">${i + 1}</div><div><b>${l.model}</b><p class="small muted">${
-    i === 0 ? 'Point de départ : produire du calcul et monter en intelligence.' :
-    i > L + 1 ? 'Verrouillé' : `Débloqué par ${l.act} · ressource : ${l.cur}`}</p></div></div>`).join('');
+  $('road').innerHTML = C.LAYERS.map((l, i) => `<div class="step ${i < L ? 'done' : i === L ? 'cur' : 'lock'}"><div class="d">${i + 1}</div><div><b>${l.model}</b><p>${
+    i === 0 ? 'Point de départ : produire du calcul et monter en intelligence.' : i > L + 1 ? 'Verrouillé' : `Débloqué par ${l.act} · ressource : ${l.cur}`}</p></div></div>`).join('');
 }
 
 // ---------- Actions ----------
-function click() { S.c += C.clickGain(S); S.clicks++; }
+function click() { const g = C.clickGain(S); S.c += g; S.clicks++; if (S.opt.fx !== 'low') fx.click(g); }
 $('click').onclick = click;
-$('bclk').onclick = () => C.buyClock(S, mode === 'max');
+$('bclk').onclick = () => { if (C.buyClock(S, mode === 'max')) fx.buy($('clkrow')); };
 $('bmax').onclick = maxAll;
-function setMode(m) {
-  mode = m; S.opt.mode = m;
-  document.querySelectorAll('#mode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m));
-}
+function setMode(m) { mode = m; S.opt.mode = m; document.querySelectorAll('#mode button').forEach(x => { const on = x.dataset.m === m; x.setAttribute('aria-pressed', on); }); }
 document.querySelectorAll('#mode button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 function doLevel() {
   if (!C.canLevel(S)) return;
   const next = lvlName(S.lvl), unl = S.lvl < 4 ? C.TIERS[S.lvl + 4].n : null;
-  C.levelUp(S); toast('Intelligence : ' + next + (unl ? ' · ' + unl + ' débloquée' : ''));
+  C.levelUp(S); fx.level(); toast('Intelligence : ' + next + (unl ? ' · ' + unl + ' débloquée' : ''));
 }
 $('blvl').onclick = doLevel;
 function doPerc() {
   if (!C.canPerc(S)) return;
-  confirmReset('Faire une percée ?', "L'horloge devient plus efficace pour le reste de la partie.", ["Remis à zéro : calcul, couches, horloge et niveaux d'intelligence"], () => { if (C.percee(S)) toast('Percée n° ' + S.perc); });
+  confirmReset('Faire une percée ?', "L'horloge devient plus efficace pour le reste de la partie.", ["Remis à zéro : calcul, couches, horloge et niveaux d'intelligence"], () => { if (C.percee(S)) { fx.level(); toast('Percée n° ' + S.perc); } });
 }
 $('bperc').onclick = doPerc;
 function doTrain() {
   const g = C.trainGain(S); if (!g) return;
   confirmReset('Entraîner un nouveau modèle ?', `Tu gagnes ${fmt(g)} ${plural(g, 'Paramètre')}.`, ['Remis à zéro : calcul, couches, horloge, intelligence et percées', 'Conservés : Paramètres, améliorations et jalons'], () => {
-    const first = S.trains === 0; C.train(S); save(); drawRoad();
+    const first = S.trains === 0; C.train(S); fx.big(); save(); drawRoad();
     if (first) { $('tab-model').classList.add('new'); toast("Nouveau modèle : Transformeur. Dépense tes Paramètres dans l'onglet Modèle."); }
     else toast('Génération ' + S.trains + ' entraînée');
   });
 }
-$('btrain').onclick = doTrain;
+$('prest').onclick = doTrain;
 
 $('o-not').onchange = e => { S.opt.not = e.target.value; };
 $('o-conf').onchange = e => { S.opt.conf = e.target.value === '1'; };
 $('o-auto').onchange = e => { S.auto.on = e.target.value === '1'; };
+$('o-fx').onchange = e => { S.opt.fx = e.target.value; document.body.classList.toggle('lowfx', S.opt.fx === 'low'); };
 $('o-speed').onchange = e => { speed = +e.target.value; };
 $('bsave').onclick = () => save(true);
 $('bexp').onclick = async () => {
@@ -471,7 +509,7 @@ $('bimp').onclick = () => {
   try { S = load(decodeURIComponent(escape(atob($('savetxt').value.trim())))); syncOpts(); save(); drawRoad(); toast('Partie importée'); }
   catch (e) { toast('Code de sauvegarde invalide'); }
 };
-$('breset').onclick = () => confirmReset('Tout effacer ?', 'La partie entière est perdue.', ['Paramètres, améliorations et jalons compris'], () => { S = load(null); syncOpts(); save(); drawRoad(); }, true);
+$('breset').onclick = () => confirmReset('Tout effacer ?', 'La partie entière est perdue.', ['Paramètres, améliorations et jalons compris'], () => { const o = S.opt; S = load(null); S.opt = o; syncOpts(); save(); drawRoad(); }, true);
 
 function show(v) {
   document.querySelectorAll('#tabs button').forEach(x => { const on = x.dataset.v === v; x.setAttribute('aria-selected', on); if (on) x.classList.remove('new'); });
@@ -485,25 +523,26 @@ addEventListener('keydown', e => {
   if (k === ' ') { e.preventDefault(); if (!e.repeat) click(); }
   else if (k >= '1' && k <= '8') buy(+k - 1);
   else if (k === 'm') maxAll();
-  else if (k === 'c') C.buyClock(S, true);
+  else if (k === 'c') { if (C.buyClock(S, true)) fx.buy($('clkrow')); }
   else if (k === 'i') doLevel();
   else if (k === 'p') doPerc();
   else if (k === 't') doTrain();
 });
 function syncOpts() {
-  $('o-not').value = S.opt.not; $('o-conf').value = S.opt.conf ? '1' : '0'; $('o-auto').value = S.auto.on ? '1' : '0';
-  setMode(S.opt.mode || '10');
+  $('o-not').value = S.opt.not; $('o-conf').value = S.opt.conf ? '1' : '0'; $('o-auto').value = S.auto.on ? '1' : '0'; $('o-fx').value = S.opt.fx;
+  document.body.classList.toggle('lowfx', S.opt.fx === 'low');
+  setMode(S.opt.mode || '10'); setSkin(S.opt.skin || 'B');
 }
 
-// ---------- Objectif courant : dit toujours au joueur quoi faire ensuite ----------
+// ---------- Objectif courant ----------
 function goal() {
-  if (C.trainGain(S)) return ['<b>Entraîne un nouveau modèle.</b> Tu as atteint un gogol de FLOP.', 100];
-  if (S.t[0].b === 0 && S.trains === 0) return ['<b>Achète ton premier Neurone.</b> Clique sur « Calculer à la main » pour réunir 10 FLOP.', S.c / 10 * 100];
+  if (C.trainGain(S)) return ['<b>Entraîne un nouveau modèle.</b> Le bouton en haut à droite est prêt.', 100];
+  if (S.t[0].b === 0 && S.trains === 0) return ['<b>Achète ton premier Neurone.</b> Clique sur « Calculer » pour réunir 10 FLOP.', S.c / 10 * 100];
   if (C.canPerc(S)) return ["<b>Une percée est possible.</b> Elle rend l'horloge plus efficace.", 100];
   if (C.canLevel(S)) return [`<b>Monte en intelligence : ${lvlName(S.lvl)}.</b>`, 100];
   const r = C.levelReq(S), have = S.t[r.tier].b;
   const what = S.lvl < 4 ? `pour débloquer la couche ${C.TIERS[S.lvl + 4].n}` : 'pour doubler la production';
-  return [`<b>Prochain niveau d'intelligence :</b> ${have} / ${r.n} ${PL[r.tier]} ${what}`, have / r.n * 100];
+  return [`<b>Prochain objectif :</b> ${have} / ${r.n} ${PL[r.tier]} ${what}`, have / r.n * 100];
 }
 
 // ---------- Rendu ----------
@@ -512,81 +551,74 @@ function render() {
   setText($('flop'), fmt(S.c));
   setText($('rate'), fmt(C.perSec(S)));
   setText($('clickv'), '+' + fmt(C.clickGain(S)));
-  setText($('model'), C.LAYERS[L].model + (S.trains > 1 ? ' · gén. ' + S.trains : ''));
+  setText($('model'), C.LAYERS[L].model + (S.trains > 1 ? ' gén. ' + S.trains : '') + ' · intelligence : ' + (S.lvl ? lvlName(S.lvl - 1) : 'aucune'));
   const [g, gp] = goal(); setHTML($('goal'), g); setW($('goalbar'), gp);
 
+  const tg = C.trainGain(S), tp = Math.log10(Math.max(1, S.c)) / Math.log10(C.TRAIN_AT) * 100;
+  $('prest').disabled = !tg; $('prest').classList.toggle('ok', !!tg);
+  setText($('prestt'), S.trains ? 'Entraîner la génération ' + (S.trains + 1) : 'Entraîner le Transformeur');
+  setText($('prests'), tg ? `+${fmt(tg)} ${plural(tg, 'Paramètre')} · T` : 'disponible à 1e100 FLOP');
+  setW($('trainbar'), tp);
+  setText($('trains'), `${dec(Math.min(100, tp), 1)} % vers le gogol (1e100)`);
+
   const cc = C.clockCost(S);
-  setText($('clkq'), String(S.clk));
-  setText($('clkm'), fmtM(C.clockMult(S)));
-  setText($('clksub'), `Accélère toutes les couches de ×${dec(C.clockBase(S), 3)}`);
+  setText($('clkq'), String(S.clk)); setText($('clkm'), fmtM(C.clockMult(S)));
+  setText($('clksub'), `×${dec(C.clockBase(S), 3)} par niveau sur toutes les couches`);
   btnCost($('bclk'), mode === 'max' ? 'Max' : 'Accélérer', cc, S.c >= cc);
+  $('clkrow').classList.toggle('can', S.c >= cc);
 
   T.forEach((r, i) => {
     const t = S.t[i], lock = i >= u;
     r.el.hidden = lock && i !== u;
-    r.el.classList.toggle('next', lock);
+    r.el.classList.toggle('lock', lock);
     if (lock) {
-      setText(r.sub, S.lvl < 4 ? `Débloquée au niveau ${lvlName(i - 4)}` : '');
+      setText(r.sub, S.lvl < 4 ? `débloquée au niveau ${lvlName(i - 4)}` : '');
       setText(r.qty, '–'); setText(r.mul, '');
-      r.btn.disabled = true; r.btn.classList.remove('pri'); setHTML(r.btn, '<span>Verrouillée</span>');
-      r.ticks.forEach(x => x.classList.remove('on'));
+      r.btn.disabled = true; r.btn.classList.remove('ok'); setHTML(r.btn, '<span>Verrouillée</span>');
+      r.el.classList.remove('can'); r.ticks.forEach(x => x.classList.remove('on'));
       return;
     }
-    let sub = 'Produit ' + (i === 0 ? 'du calcul' : 'des ' + PL[i - 1]);
+    let sub = 'produit ' + (i === 0 ? 'du calcul' : 'des ' + PL[i - 1]);
     if (i < u - 1 && t.a > 0) { const gr = S.t[i + 1].a * C.tierMult(S, i + 1) / t.a * 100; if (gr >= 0.1) sub += ` · +${gr < 1000 ? dec(gr, 1) : fmt(gr)} %/s`; }
-    setText(r.sub, sub);
-    setText(r.qty, fmt(t.a));
-    setText(r.mul, fmtM(C.tierMult(S, i)));
-    const cost = costFor(i), left = 10 - t.b % 10;
-    btnCost(r.btn, mode === '1' ? 'Acheter 1' : mode === '10' ? 'Acheter ' + left : 'Max', cost, S.c >= cost);
+    setText(r.sub, sub); setText(r.qty, fmt(t.a)); setText(r.mul, fmtM(C.tierMult(S, i)));
+    const cost = costFor(i), left = 10 - t.b % 10, ok = S.c >= cost;
+    btnCost(r.btn, mode === '1' ? 'Acheter 1' : mode === '10' ? 'Acheter ' + left : 'Max', cost, ok);
+    r.el.classList.toggle('can', ok);
     const lit = t.b % 10; r.ticks.forEach((x, k) => x.classList.toggle('on', k < lit));
   });
 
-  const lr = C.levelReq(S), have = S.t[lr.tier].b;
-  setText($('lvlcur'), S.lvl ? lvlName(S.lvl - 1) : 'aucun niveau');
-  setText($('lvlreq'), `${Math.min(have, lr.n)} / ${lr.n} ${PL[lr.tier]}`);
-  setText($('lvlgain'), (S.lvl < 4 ? C.TIERS[S.lvl + 4].n + ' · ' : '') + '×' + (C.has(S, 'fine') ? '2,5' : '2') + ' production');
+  const lr = C.levelReq(S), have = S.t[lr.tier].b, cl = C.canLevel(S);
+  setText($('lvlcur'), (S.lvl ? lvlName(S.lvl - 1) : 'aucun') + ' → ' + lvlName(S.lvl));
+  setHTML($('lvlp'), `<b>${Math.min(have, lr.n)} / ${lr.n} ${PL[lr.tier]}.</b> Remet le calcul à zéro, ×${C.has(S, 'fine') ? '2,5' : '2'} sur toute la production${S.lvl < 4 ? ', débloque la couche ' + C.TIERS[S.lvl + 4].n : ''}.`);
   setW($('lvlbar'), have / lr.n * 100);
-  $('blvl').disabled = !C.canLevel(S);
+  $('blvl').disabled = !cl; $('blvl').classList.toggle('ok', cl);
 
   const showP = S.lvl >= 4 || S.perc > 0; $('r-perc').hidden = !showP;
   if (showP) {
-    const pr = C.percReq(S);
-    setText($('perccur'), S.perc ? S.perc + ' ' + plural(S.perc, 'faite') : '');
-    setText($('percreq'), (S.lvl < 4 ? '4 niveaux et ' : '') + `${Math.min(S.t[7].b, pr.n)} / ${pr.n} ${PL[7]}`);
-    setText($('percgain'), `horloge +${C.has(S, 'percee') ? '0,04' : '0,02'} par niveau`);
+    const pr = C.percReq(S), cp = C.canPerc(S);
+    setText($('perccur'), S.perc ? S.perc + ' ' + plural(S.perc, 'faite') : 'aucune');
+    setHTML($('percp'), `<b>${S.lvl < 4 ? '4 niveaux et ' : ''}${Math.min(S.t[7].b, pr.n)} / ${pr.n} ${PL[7]}.</b> Remet l'intelligence à zéro, l'horloge gagne +${C.has(S, 'percee') ? '0,04' : '0,02'} par niveau pour toujours.`);
     setW($('percbar'), S.t[7].b / pr.n * 100);
-    $('bperc').disabled = !C.canPerc(S);
+    $('bperc').disabled = !cp; $('bperc').classList.toggle('ok', cp);
   }
-
-  const tg = C.trainGain(S), tp = Math.log10(Math.max(1, S.c)) / Math.log10(C.TRAIN_AT) * 100;
-  setText($('traincur'), S.trains ? 'génération ' + S.trains : '');
-  setText($('traingain'), tg ? `${fmt(tg)} ${plural(tg, 'Paramètre')}` : `encore ${dec(100 - Math.min(100, tp), 1)} % du chemin`);
-  setW($('trainbar'), tp);
-  $('btrain').disabled = !tg;
 
   $('tab-model').hidden = S.trains === 0;
   if (S.trains > 0) {
-    setText($('pv'), fmt(S.P));
-    setText($('mgen'), String(S.trains));
-    setText($('mbonus'), fmtM(1.2 ** S.trains));
-    setText($('mtot'), fmt(S.Ptot));
-    setText($('mbest'), S.bestRun ? fmtT(S.bestRun) : '–');
+    setText($('pv'), fmt(S.P)); setText($('mgen'), String(S.trains)); setText($('mbonus'), fmtM(1.2 ** S.trains));
+    setText($('mtot'), fmt(S.Ptot)); setText($('mbest'), S.bestRun ? fmtT(S.bestRun) : '–');
     Object.values(U).forEach(({ u, b, em }) => {
       const l = S.up[u.id] || 0, maxed = l >= u.max, cost = u.cost(l);
-      b.classList.toggle('own', maxed);
-      b.classList.toggle('cant', !maxed && S.P < cost);
+      b.classList.toggle('own', maxed); b.classList.toggle('cant', !maxed && S.P < cost);
       setText(em, maxed ? 'Acquis' : (u.max > 1 && l ? `Niveau ${l} · ` : '') + fmt(cost) + ' ' + plural(cost, 'Paramètre'));
       b.disabled = maxed || S.P < cost;
     });
   }
-
   A.forEach((d, i) => d.classList.toggle('got', S.ach.includes(i)));
   setText($('achn'), `· ${S.ach.length} / ${C.ACH.length}`);
 }
 function renderStats() {
   const rows = [['Partie en cours', fmtT(S.run)], ['Temps de jeu total', fmtT(S.play)], ['Record de calcul', fmt(S.best) + ' FLOP'], ['Clics', S.clicks.toLocaleString('fr-FR')], ['Entraînements', String(S.trains)]];
-  setHTML($('stats'), rows.map(([a, b]) => `<div class="opt"><span class="muted">${a}</span><b>${b}</b></div>`).join(''));
+  setHTML($('stats'), rows.map(([a, b]) => `<div class="opt"><span style="color:var(--mute);font-weight:400">${a}</span><b>${b}</b></div>`).join(''));
 }
 
 // ---------- Boucle ----------
@@ -594,8 +626,10 @@ let acc = 0;
 function frame(now) {
   const dt = Math.min(1, (now - last) / 1000) * speed; last = now;
   const n = Math.ceil(dt / 0.05);
+  const lvl0 = S.lvl;
   for (let i = 0; i < n; i++) C.tick(S, dt / n);
-  C.checkAch(S).forEach(n => toast('Jalon : ' + n + ' (+5 %)'));
+  if (S.lvl > lvl0) fx.level(); // montée automatique
+  C.checkAch(S).forEach(n => { toast('Jalon : ' + n + ' (+5 %)'); fx.level(); });
   render();
   if ((acc += dt) > 1) { acc = 0; renderStats(); }
   requestAnimationFrame(frame);

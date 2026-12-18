@@ -16,5 +16,9 @@ jobs:
           node-version: 22
       - name: Tests de la logique du jeu
         run: node --test 'tests/**/*.test.mjs'
-      - name: Vérifie que index.html charge core.js
-        run: grep -q 'src="core.js"' src/index.html
+      - name: Vérifie que index.html charge break_infinity.js puis core.js
+        run: |
+          grep -q 'src="lib/break_infinity.min.js"' src/index.html
+          grep -q 'src="core.js"' src/index.html
+      - name: Rythme mesuré par le joueur automatique
+        run: node tools/sim.mjs 4

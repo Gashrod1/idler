@@ -31,22 +31,36 @@
     { model: 'Superintelligence', act: 'Singularité', cur: '?' }
   ];
 
+  // Réglages d'équilibrage, regroupés pour la simulation (tools/sim.mjs peut les surcharger).
+  const BAL = Object.assign({
+    lot: 1.6,          // multiplicateur par lot de 10 achetés
+    level: 1.8,        // multiplicateur par niveau d'intelligence
+    levelFine: 2.3,    // avec Fine-tuning
+    level1: 10,        // Puces GPU pour le 1er niveau (puis 20 pour les niveaux 2 à 4)
+    levelStep: 15,     // Sphères en plus par niveau au-delà du 4e
+    perc0: 50, percStep: 30,       // Sphères pour la 1re Percée, puis en plus par Percée
+    percKeep: 0.5,                 // part des niveaux gardés après une Percée
+    percClock: 0.04, percClockUp: 0.06, // horloge en plus par Percée (sans / avec Puces gravées)
+    gainMul: 2, gainDiv: 40,       // Paramètres = gainMul × 10^((log10 FLOP − 100) / gainDiv)
+    poidsBase: 1.6                 // coût des Poids pré-entraînés : poidsBase^niveau
+  }, g.IDLE_BALANCE || {});
+
   const TRAIN_AT = new Decimal('1e100'); // un gogol de FLOP : seuil du premier entraînement
   const WALL = new Decimal('1.79e308'); // mur des données : le calcul est plafonné ici
 
   // Améliorations achetées avec les Paramètres
   const UPG = [
-    { id: 'poids', n: 'Poids pré-entraînés', d: 'Toutes les couches ×2 par niveau.', cost: l => 3 ** l, max: 20 },
+    { id: 'poids', n: 'Poids pré-entraînés', d: `Toutes les couches ×2 par niveau, prix ×${String(BAL.poidsBase).replace('.', ',')} à chaque niveau.`, cost: l => Math.ceil(BAL.poidsBase ** l), max: 20 },
     { id: 'auto1', n: 'Auto-achat I', d: 'Achète automatiquement les couches 1 à 4.', cost: () => 1, max: 1 },
     { id: 'clic', n: 'Attention multi-têtes', d: 'Un clic rapporte 25 % du calcul/s au lieu de 5 %.', cost: () => 1, max: 1 },
     { id: 'horl', n: 'Auto-horloge', d: "Achète automatiquement la fréquence d'horloge.", cost: () => 2, max: 1 },
     { id: 'rl', n: 'Apprentissage par renforcement', d: 'Bonus qui grandit avec la durée de la partie en cours.', cost: () => 3, max: 1 },
     { id: 'auto2', n: 'Auto-achat II', d: 'Achète automatiquement les couches 5 à 8.', cost: () => 4, max: 1 },
-    { id: 'echelle', n: "Lois d'échelle", d: 'Neurones boostés par les Paramètres gagnés au total.', cost: () => 5, max: 1 },
+    { id: 'echelle', n: "Lois d'échelle", d: 'Neurones ×(1 + log des Paramètres gagnés au total)².', cost: () => 5, max: 1 },
     { id: 'autoint', n: 'Auto-intelligence', d: "Monte de niveau d'intelligence dès que possible.", cost: () => 6, max: 1 },
-    { id: 'fine', n: 'Fine-tuning', d: "Chaque niveau d'intelligence donne ×2,5 au lieu de ×2.", cost: () => 8, max: 1 },
+    { id: 'fine', n: 'Fine-tuning', d: `Chaque niveau d'intelligence donne ×${String(BAL.levelFine).replace('.', ',')} au lieu de ×${String(BAL.level).replace('.', ',')}.`, cost: () => 8, max: 1 },
     { id: 'curri', n: 'Curriculum', d: "Chaque partie commence avec 3 niveaux d'intelligence.", cost: () => 12, max: 1 },
-    { id: 'percee', n: 'Puces gravées plus fin', d: "Chaque Percée renforce davantage l'horloge.", cost: () => 20, max: 1 },
+    { id: 'percee', n: 'Puces gravées plus fin', d: `Chaque Percée donne +${String(BAL.percClockUp).replace('.', ',')} à l'horloge au lieu de +${String(BAL.percClock).replace('.', ',')}.`, cost: () => 20, max: 1 },
     { id: 'distil', n: 'Préparer la distillation', d: 'Révèle la deuxième couche de rebirth (bientôt).', cost: () => 100, max: 1 }
   ];
   const upgCost = (u, l) => D(u.cost(l));
@@ -91,15 +105,15 @@
   const unlocked = s => Math.min(8, 4 + s.lvl);
   const tierCost = (i, b) => Decimal.pow(TIERS[i].step, Math.floor(b / 10)).mul(TIERS[i].base);
   const clockCost = s => Decimal.pow(10, s.clk).mul(1e3);
-  const clockBase = s => 1.1 + s.perc * (has(s, 'percee') ? 0.04 : 0.02);
+  const clockBase = s => 1.1 + s.perc * (has(s, 'percee') ? BAL.percClockUp : BAL.percClock);
   const clockMult = s => Decimal.pow(clockBase(s), s.clk);
 
   function levelReq(s) {
-    if (s.lvl < 4) return { tier: 3 + s.lvl, n: 20 };
-    return { tier: 7, n: 20 + 25 * (s.lvl - 4) };
+    if (s.lvl < 4) return { tier: 3 + s.lvl, n: s.lvl === 0 ? BAL.level1 : 20 };
+    return { tier: 7, n: 20 + BAL.levelStep * (s.lvl - 4) };
   }
-  const percReq = s => ({ tier: 7, n: 100 + 80 * s.perc });
-  const levelBase = s => (has(s, 'fine') ? 2.5 : 2);
+  const percReq = s => ({ tier: 7, n: BAL.perc0 + BAL.percStep * s.perc });
+  const levelBase = s => (has(s, 'fine') ? BAL.levelFine : BAL.level);
 
   function globalMult(s) {
     let m = Decimal.pow(levelBase(s), s.lvl);
@@ -110,15 +124,15 @@
     return m;
   }
   function tierMult(s, i) {
-    let m = Decimal.pow(2, Math.floor(s.t[i].b / 10)).mul(globalMult(s)).mul(clockMult(s));
-    if (i === 0 && has(s, 'echelle')) m = m.mul(s.Ptot.add(1));
+    let m = Decimal.pow(BAL.lot, Math.floor(s.t[i].b / 10)).mul(globalMult(s)).mul(clockMult(s));
+    if (i === 0 && has(s, 'echelle')) m = m.mul((1 + s.Ptot.add(1).log10()) ** 2); // (1 + log10(1 + Ptot))², sans emballement
     return m;
   }
   const perSec = s => s.t[0].a.mul(tierMult(s, 0));
   const clickGain = s => Decimal.max(1, perSec(s).mul(has(s, 'clic') ? 0.25 : 0.05));
   function trainGain(s) {
     if (s.c.lt(TRAIN_AT)) return new Decimal(0);
-    return Decimal.pow(10, (s.c.log10() - TRAIN_AT.log10()) / 20).floor();
+    return Decimal.pow(10, (s.c.log10() - TRAIN_AT.log10()) / BAL.gainDiv).mul(BAL.gainMul).floor();
   }
 
   function tick(s, dt) {
@@ -154,7 +168,11 @@
   const canLevel = s => { const r = levelReq(s); return s.t[r.tier].b >= r.n; };
   function levelUp(s) { if (!canLevel(s)) return false; s.lvl++; softReset(s); return true; }
   const canPerc = s => s.lvl >= 4 && s.t[7].b >= percReq(s).n;
-  function percee(s) { if (!canPerc(s)) return false; s.perc++; s.lvl = has(s, 'curri') ? 3 : 0; softReset(s); return true; }
+  function percee(s) {
+    if (!canPerc(s)) return false;
+    s.perc++; s.lvl = Math.max(has(s, 'curri') ? 3 : 0, Math.floor(s.lvl * BAL.percKeep)); softReset(s);
+    return true;
+  }
 
   function train(s) {
     const g = trainGain(s);
@@ -186,7 +204,7 @@
   const layer = s => (s.trains > 0 ? 1 : 0);
 
   g.IdleCore = {
-    Decimal, D, TIERS, LEVELS, LAYERS, UPG, ACH, TRAIN_AT, WALL, fresh, revive, upgCost, unlocked, tierCost, clockCost,
+    Decimal, D, BAL, TIERS, LEVELS, LAYERS, UPG, ACH, TRAIN_AT, WALL, fresh, revive, upgCost, unlocked, tierCost, clockCost,
     clockBase, clockMult, levelReq, percReq, canLevel, levelUp, canPerc, percee, globalMult, tierMult, perSec, clickGain,
     trainGain, tick, buyTier, buyClock, train, buyUpg, checkAch, layer, has
   };

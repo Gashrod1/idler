@@ -17,7 +17,7 @@ Puis ouvrir http://localhost:8000.
 Tests de la logique (Node 20+) :
 
 ```bash
-node --test tests/
+node --test 'tests/**/*.test.mjs'
 ```
 
 ## Structure

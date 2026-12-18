@@ -82,3 +82,53 @@ test('une sauvegarde v2 fait l\'aller-retour JSON', () => {
   assert.ok(back.c.eq(s.c));
   assert.ok(back.Ptot.eq(s.Ptot));
 });
+
+// ---------- Contrats ----------
+function withContracts() {
+  const s = C.fresh();
+  s.c = new C.Decimal('1e31'); s.best = s.c; s.rb = s.c;
+  for (let i = 0; i < 4; i++) { s.play += 60; C.tick(s, 0); } // ouvre le tableau et mesure la vitesse
+  return s;
+}
+
+test('les contrats s\'ouvrent à 1e30 avec trois offres', () => {
+  const s = C.fresh();
+  C.tick(s, 0);
+  assert.equal(s.ctr.on, false);
+  const t = withContracts();
+  assert.equal(t.ctr.on, true);
+  assert.equal(t.ctr.board.length, 3);
+});
+
+test('un contrat réussi donne +15 % de production et quitte le tableau', () => {
+  const s = withContracts();
+  const before = C.globalMult(s);
+  assert.ok(C.acceptCtr(s, 0));
+  s.c = s.ctr.act.goal.mul(10);
+  C.tick(s, 0);
+  assert.equal(s.ctr.rep, 1);
+  assert.equal(s.ctr.act, null);
+  assert.equal(s.ctr.board.length, 2);
+  assert.ok(Math.abs(C.globalMult(s).div(before).toNumber() - 1.15) < 1e-9);
+});
+
+test('un contrat sans horloge bloque l\'horloge, un entraînement l\'annule', () => {
+  const s = withContracts();
+  const o = { k: 9, who: 'test', rule: 'noclock', f: 1, min: 10 };
+  s.ctr.board.push(o);
+  assert.ok(C.acceptCtr(s, 9));
+  s.c = new C.Decimal('1e40');
+  assert.equal(C.buyClock(s, true), 0);
+  s.c = new C.Decimal('1e120');
+  C.train(s);
+  assert.equal(s.ctr.act, null);
+});
+
+test('un contrat raté libère la place sans réputation', () => {
+  const s = withContracts();
+  assert.ok(C.acceptCtr(s, 1));
+  s.play += 16 * 60; C.tick(s, 0);
+  assert.equal(s.ctr.act, null);
+  assert.equal(s.ctr.rep, 0);
+  assert.equal(s.ctr.last.ok, false);
+});

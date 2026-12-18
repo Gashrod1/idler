@@ -485,7 +485,7 @@ function doLevel() {
 $('blvl').onclick = doLevel;
 function doPerc() {
   if (!C.canPerc(S)) return;
-  confirmReset('Faire une percée ?', "L'horloge devient plus efficace pour le reste de la partie.", ["Remis à zéro : calcul, couches, horloge et niveaux d'intelligence"], () => { if (C.percee(S)) { fx.level(); toast('Percée n° ' + S.perc); } });
+  confirmReset('Faire une percée ?', "L'horloge devient plus efficace pour le reste de la partie.", ["Remis à zéro : calcul, couches et horloge", "Niveaux d'intelligence divisés par deux"], () => { if (C.percee(S)) { fx.level(); toast('Percée n° ' + S.perc); } });
 }
 $('bperc').onclick = doPerc;
 function doTrain() {
@@ -592,7 +592,7 @@ function render() {
 
   const lr = C.levelReq(S), have = S.t[lr.tier].b, cl = C.canLevel(S);
   setText($('lvlcur'), (S.lvl ? lvlName(S.lvl - 1) : 'aucun') + ' → ' + lvlName(S.lvl));
-  setHTML($('lvlp'), `<b>${Math.min(have, lr.n)} / ${lr.n} ${PL[lr.tier]}.</b> Remet le calcul à zéro, ×${C.has(S, 'fine') ? '2,5' : '2'} sur toute la production${S.lvl < 4 ? ', débloque la couche ' + C.TIERS[S.lvl + 4].n : ''}.`);
+  setHTML($('lvlp'), `<b>${Math.min(have, lr.n)} / ${lr.n} ${PL[lr.tier]}.</b> Remet le calcul à zéro, ×${dec(C.has(S, 'fine') ? C.BAL.levelFine : C.BAL.level, 1)} sur toute la production${S.lvl < 4 ? ', débloque la couche ' + C.TIERS[S.lvl + 4].n : ''}.`);
   setW($('lvlbar'), have / lr.n * 100);
   $('blvl').disabled = !cl; $('blvl').classList.toggle('ok', cl);
 
@@ -600,7 +600,7 @@ function render() {
   if (showP) {
     const pr = C.percReq(S), cp = C.canPerc(S);
     setText($('perccur'), S.perc ? S.perc + ' ' + plural(S.perc, 'faite') : 'aucune');
-    setHTML($('percp'), `<b>${S.lvl < 4 ? '4 niveaux et ' : ''}${Math.min(S.t[7].b, pr.n)} / ${pr.n} ${PL[7]}.</b> Remet l'intelligence à zéro, l'horloge gagne +${C.has(S, 'percee') ? '0,04' : '0,02'} par niveau pour toujours.`);
+    setHTML($('percp'), `<b>${S.lvl < 4 ? '4 niveaux et ' : ''}${Math.min(S.t[7].b, pr.n)} / ${pr.n} ${PL[7]}.</b> Garde la moitié des niveaux d'intelligence, l'horloge gagne +${dec(C.has(S, 'percee') ? C.BAL.percClockUp : C.BAL.percClock, 2)} par niveau pour toujours.`);
     setW($('percbar'), S.t[7].b / pr.n * 100);
     $('bperc').disabled = !cp; $('bperc').classList.toggle('ok', cp);
   }

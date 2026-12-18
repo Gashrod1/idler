@@ -36,6 +36,7 @@ export function simulate({ hours = 4, dt = 1, stopAtWall = true } = {}) {
     if (C.canPerc(S)) { C.percee(S); add('perc', 'Percée ' + S.perc); mark('perc1'); }
     else if (C.canLevel(S)) { C.levelUp(S); add('lvl', 'Niveau ' + S.lvl); mark('lvl' + S.lvl); }
     C.checkAch(S).forEach(n => add('ach', n));
+    for (const e of [30, 60, 100, 150, 200]) if (S.best.gte('1e' + e)) mark('1e' + e);
     if (S.best.gte(C.WALL)) { mark('wall'); if (stopAtWall) break; }
     const g = C.trainGain(S);
     if (g.gt(0)) {
@@ -72,7 +73,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const hours = +(process.argv[2] || 4);
   const r = simulate({ hours });
   if (process.argv.includes('--log')) r.events.filter(e => e.kind !== 'ach').forEach(e => console.log(fmtTime(e.t).padStart(10), e.text));
-  console.log('Jalons :', Object.fromEntries(['lvl1', 'perc1', 'train1', 'train2', 'train5', 'autoint', 'distil', 'wall']
+  console.log('Jalons :', Object.fromEntries(['lvl1', '1e30', '1e60', 'perc1', '1e100', 'train1', 'train2', 'train5', 'autoint', 'distil', 'wall']
     .map(k => [k, k in r.ms ? fmtTime(r.ms[k]) : '-'])));
   console.log(`Plus long temps mort : ${fmtTime(r.maxGap)} (avant « ${r.gapEnd?.text} »)`);
   console.log(`Entraînements sans achat parmi les 15 premiers : ${r.emptyTrains}`);

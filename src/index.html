@@ -3,414 +3,611 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Idler IA prototype</title>
+<title>Idler IA</title>
+<meta name="claude:search" content="Jeu idler incrémental sur le thème de l'intelligence artificielle, au design minimaliste. On produit du calcul, on achète huit couches de générateurs en cascade, on monte des niveaux d'intelligence et on entraîne de nouveaux modèles. Dans l'esprit des jeux à très grands nombres comme Antimatter Dimensions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f3f5f6,#0a0f14);--panel:light-dark(#ffffff,#121a22);--line:light-dark(#d9dfe3,#24313d);
---ink:light-dark(#0d1b2a,#e6edf3);--mute:light-dark(#566573,#8ea0b0);
---acc:light-dark(#0057ff,#4d8dff);--acc-ink:#fff;--hot:light-dark(#e0401c,#ff6a45);--die:light-dark(#1b2a38,#1a2633)}
+--bg:light-dark(#f7f7f5,#101113);--card:light-dark(#ffffff,#18191c);--line:light-dark(#e7e6e2,#2a2b30);
+--ink:light-dark(#141414,#ececec);--mute:light-dark(#6e6d69,#9a9aa0);--faint:light-dark(#a9a8a3,#5c5d63);
+--acc:light-dark(#2448e8,#7c95ff);--acc-soft:light-dark(#eef1fe,#1e2440);--on-acc:light-dark(#fff,#0d1020);
+--warn:light-dark(#c2410c,#fb923c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0}
-.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
-header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding:16px max(16px,3vw) 12px;background:var(--die);color:#e6edf3}
-header h1{font-size:clamp(22px,3vw,30px)}
-header .model{color:#9fb3c6;font-size:14px}
-header .model b{color:#fff}
-#cmp{font-size:clamp(28px,5vw,46px);font-family:"Space Grotesk",sans-serif;font-weight:700;line-height:1}
-#cps{color:#9fb3c6;font-size:14px;text-align:right}
-nav{display:flex;gap:4px;overflow-x:auto;padding:0 max(16px,3vw);background:var(--die)}
-nav button{background:none;border:0;color:#9fb3c6;font:600 15px "IBM Plex Sans",sans-serif;padding:12px 14px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;flex:none}
-nav button[aria-selected=true]{color:#fff;border-color:var(--hot)}
-nav button.new::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hot);margin-left:6px;vertical-align:middle}
-main{max-width:1240px;margin:0 auto;padding:16px max(16px,3vw) 40px}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.2}
+h2{font-size:15px}
+p{margin:0}
+button,select{font:inherit;color:inherit}
+.muted{color:var(--mute)}
+.small{font-size:13px}
+kbd{font:500 11px Inter,sans-serif;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.55;margin-left:6px}
+
+/* En-tête */
+header{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{max-width:1180px;margin:0 auto;padding:14px 20px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand h1{font-size:16px}
+.pill{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--acc-soft);color:var(--acc);white-space:nowrap}
+.res{text-align:center}
+.res b{display:block;font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.res span{font-size:13px;color:var(--mute)}
+nav{display:flex;justify-content:flex-end;gap:2px}
+nav button{background:none;border:0;padding:8px 12px;min-height:40px;border-radius:8px;color:var(--mute);font-weight:500;cursor:pointer;position:relative}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{color:var(--ink);background:var(--card);box-shadow:0 0 0 1px var(--line)}
+nav button.new::after{content:"";position:absolute;top:8px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.goal{max-width:1180px;margin:0 auto;padding:0 20px 12px;display:flex;align-items:center;gap:12px}
+.goal p{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.goal p b{font-weight:600;color:var(--ink)}
+.goal .bar{flex:1;max-width:240px;margin-left:auto}
+
+.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+
+main{max-width:1180px;margin:0 auto;padding:20px 20px 96px}
 .view{display:none}.view.on{display:block}
-.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px}
-@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-.card h2{font-size:20px;margin-bottom:6px}
-.card p{margin:4px 0;color:var(--mute);font-size:15px}
-#chipbox{display:flex;flex-direction:column;align-items:center;gap:10px}
-#chip{width:min(100%,380px);aspect-ratio:1;border:0;padding:0;background:none;cursor:pointer;border-radius:16px;touch-action:manipulation}
-#chip:active svg{transform:scale(.985)}
-#chip svg{width:100%;height:100%;display:block;transition:transform .05s}
-#chip:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
-.hint{font-size:14px;color:var(--mute);text-align:center}
-.tiers{display:flex;flex-direction:column;gap:6px}
-.tier{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
-.tier.lock{opacity:.45}
-.tier .nm{font-weight:600}
-.tier .st{font-size:13px;color:var(--mute)}
-.tier .bar{grid-column:1/-1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
-.tier .bar i{display:block;height:100%;background:var(--acc);width:0}
-button.b{font:600 14px "IBM Plex Sans",sans-serif;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:var(--acc-ink);cursor:pointer;line-height:1.2}
-button.b.ghost{background:transparent;color:var(--acc)}
-button.b.hot{background:var(--hot);border-color:var(--hot)}
-button.b:disabled{background:transparent;color:var(--mute);border-color:var(--line);cursor:default}
-button.b:focus-visible,nav button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button.b small{display:block;font-weight:500;font-size:13px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.stack{display:flex;flex-direction:column;gap:12px}
-.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}
-.prog i{display:block;height:100%;width:0;background:var(--hot)}
-#train{border-color:var(--hot)}
-.upg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.u{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:15px "IBM Plex Sans",sans-serif;cursor:pointer;min-height:120px}
-.u b{font-family:"Space Grotesk",sans-serif;font-size:17px}
-.u span{color:var(--mute);font-size:14px;flex:1}
-.u em{font-style:normal;font-weight:600;color:var(--hot)}
-.u.own{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--panel))}
-.u.own em{color:var(--acc)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pad{padding:16px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--faint)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.btn.pri:hover:not(:disabled){filter:brightness(1.08)}
+.btn:disabled{cursor:default;color:var(--faint);background:transparent;border-color:var(--line)}
+.btn.full{width:100%}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:6px 10px;border-radius:6px;min-height:34px;font-size:13px;font-weight:500;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc-soft);color:var(--acc)}
+
+/* Couches */
+.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 72px 168px;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.rows .row:last-child{border-bottom:0}
+.row.th{padding-block:8px;font-size:12px;color:var(--mute)}
+.row .nm{font-weight:600}
+.row .sub{font-size:12px;color:var(--mute)}
+.row .qty{font-weight:600}
+.row .mul{color:var(--mute);font-size:13px;text-align:right}
+.row .btn{width:100%;justify-content:space-between;font-size:13px;padding-inline:10px}
+.row .btn em{font-style:normal;font-weight:400}
+.row .btn.pri{background:var(--acc-soft);border-color:transparent;color:var(--acc);font-weight:600}
+.row .btn.pri:hover{border-color:var(--acc);filter:none}
+.tick{display:flex;gap:2px;margin-top:5px}
+.tick i{flex:1;height:3px;border-radius:1px;background:var(--line);max-width:10px}
+.tick i.on{background:var(--acc)}
+.row.next{color:var(--faint)}
+.row.next .nm{font-weight:500}
+.row.next .sub{color:var(--faint)}
+@media(max-width:640px){
+ .row{grid-template-columns:minmax(0,1fr) 136px;grid-template-areas:"n b" "q b";row-gap:2px}
+ .row .c1{grid-area:n}.row .c2{grid-area:q;display:flex;gap:8px;align-items:center}.row .c2 .tick{flex:1;margin:0}.row .mul{display:none}.row .c4{grid-area:b}
+ .row.th{display:none}
+ .row .btn{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25;padding-block:6px}
+}
+
+/* Colonne de droite */
+.side{display:flex;flex-direction:column;gap:12px}
+#click{width:100%;min-height:72px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;user-select:none;touch-action:manipulation;transition:transform .06s}
+#click:hover{border-color:var(--faint)}
+#click:active{transform:scale(.98)}
+#click b{font-size:15px}
+#click span{font-size:13px;color:var(--mute)}
+.reset h3{font-size:15px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.reset h3 span{font-weight:500;color:var(--mute);font-size:13px}
+.reset .desc{font-size:13px;color:var(--mute);margin:4px 0 12px}
+.reset .bar{margin-bottom:10px}
+.reset dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;margin:0 0 12px}
+.reset dt{color:var(--mute)}.reset dd{margin:0;text-align:right}
+.reset dd.gain{color:var(--acc);font-weight:600}
+
+/* Modèle */
+.mhead{display:flex;flex-wrap:wrap;gap:24px;align-items:end;justify-content:space-between;margin-bottom:8px}
+.mhead .big{font-size:32px;font-weight:700;letter-spacing:-.02em;color:var(--acc);line-height:1.1}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stats div{font-size:13px;color:var(--mute)}.stats b{display:block;color:var(--ink);font-size:15px}
+.ugroup{margin-top:20px}
+.ugroup h2{margin-bottom:8px;color:var(--mute);font-weight:500;font-size:13px}
+.upg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.u{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;min-height:104px}
+.u:hover:not(:disabled){border-color:var(--acc)}
+.u b{font-weight:600}
+.u span{color:var(--mute);font-size:13px;flex:1}
+.u em{font-style:normal;font-size:13px;font-weight:600;color:var(--acc)}
 .u:disabled{cursor:default}
-.u:not(.own):disabled{opacity:.55}
-.road{display:flex;flex-direction:column;gap:0}
-.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:12px 0}
-.step .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 18px "Space Grotesk",sans-serif;background:var(--line);color:var(--mute)}
-.step.on .dot{background:var(--hot);color:#fff}
-.step.cur .dot{background:var(--acc);color:#fff}
+.u.cant{color:var(--mute)}
+.u.cant em{color:var(--faint)}
+.u.own{background:var(--acc-soft);border-color:transparent}
+.u.own em{color:var(--mute);font-weight:500}
+
+/* Progression */
+.step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.step .d{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;border:1px solid var(--line);color:var(--faint)}
+.step.done .d{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.step.cur .d{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.step.lock{color:var(--faint)}
 .ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
-.a{padding:10px 12px;border-radius:8px;border:1px dashed var(--line);color:var(--mute);font-size:14px}
-.a.got{border:1px solid var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 9%,var(--panel))}
-textarea{width:100%;min-height:90px;font:14px "IBM Plex Mono",monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-select{font:16px "IBM Plex Sans",sans-serif;min-height:44px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--die);color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
-#toast.on{opacity:1}
-.note{font-size:13px;color:var(--mute)}
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:5}
+.a{padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:13px;color:var(--faint)}
+.a b{display:block;font-weight:600}
+.a.got{color:var(--mute);background:var(--acc-soft);border-color:transparent}
+.a.got b{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+
+/* Options */
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:0}
+.opt label{font-weight:500}
+select.btn{padding-right:8px}
+textarea{width:100%;min-height:80px;font:13px ui-monospace,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:10px}
+.danger{color:var(--warn)!important}
+
+/* Notifications et dialogue */
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;z-index:6;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;animation:in .2s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;place-items:center;padding:16px;z-index:7}
 .dlg.on{display:grid}
-.dlg .card{max-width:440px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.dlg .card{max-width:400px;width:100%;padding:20px}
+.dlg h2{font-size:17px;margin-bottom:6px}
+.dlg ul{margin:10px 0 18px;padding-left:18px;font-size:14px;color:var(--mute)}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end}
+
+/* Mobile : onglets en bas */
+@media(max-width:720px){
+ .top{grid-template-columns:minmax(0,1fr) auto;padding:10px 16px}
+ .res{text-align:right}
+ nav{position:fixed;left:0;right:0;bottom:0;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:4}
+ nav button{flex:1;font-size:13px}
+ nav button[aria-selected=true]{box-shadow:none;background:var(--acc-soft);color:var(--acc)}
+ .goal{padding:0 16px 10px}.goal p{white-space:normal}.goal .bar{display:none}
+ main{padding:16px 16px 96px}
+ #toasts{bottom:76px;left:16px}
+ kbd{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1>Idler IA</h1>
-    <div class="model">Modèle actuel : <b id="mname">Perceptron</b> · <span id="mlvl">Réflexe</span></div>
+  <div class="top">
+    <div class="brand"><h1>Idler IA</h1><span class="pill" id="model">Perceptron</span></div>
+    <div class="res"><b id="flop">10</b><span><span id="rate">0</span> FLOP/s</span></div>
+    <nav id="tabs" role="tablist">
+      <button role="tab" data-v="calc" aria-selected="true">Calcul</button>
+      <button role="tab" data-v="model" id="tab-model" hidden>Modèle</button>
+      <button role="tab" data-v="prog">Progression</button>
+      <button role="tab" data-v="opt">Options</button>
+    </nav>
   </div>
-  <div>
-    <div id="cmp" class="num">10</div>
-    <div id="cps"><span class="num" id="cpsv">0</span> FLOP/s</div>
-  </div>
+  <div class="goal"><p id="goal"></p><div class="bar"><i id="goalbar"></i></div></div>
 </header>
-<nav id="tabs" role="tablist">
-  <button role="tab" data-v="calc" aria-selected="true">Calcul</button>
-  <button role="tab" data-v="model" id="tab-model" hidden>Modèle</button>
-  <button role="tab" data-v="ach">Jalons</button>
-  <button role="tab" data-v="road">Feuille de route</button>
-  <button role="tab" data-v="opt">Options</button>
-</nav>
+
 <main>
   <section class="view on" id="v-calc">
-    <div class="grid">
-      <div class="stack">
-        <div class="card" id="chipbox">
-          <button id="chip" aria-label="Calculer à la main"><svg id="chipsvg" viewBox="0 0 200 200"></svg></button>
-          <div class="hint">Clic ou espace : <b class="num" id="clickv">+1</b> FLOP</div>
-        </div>
-        <div class="card">
-          <h2>Fréquence d'horloge</h2>
-          <p>Accélère toutes les couches. <span class="num" id="clkinfo"></span></p>
-          <div class="row" style="margin-top:8px"><button class="b" id="bclk"></button><button class="b ghost" id="bclkmax">Max</button></div>
-        </div>
-      </div>
-      <div class="stack">
-        <div class="row" style="justify-content:space-between">
-          <h2 style="font-size:22px">Couches de calcul</h2>
-          <button class="b ghost" id="bmax">Tout acheter (M)</button>
-        </div>
-        <div class="tiers" id="tiers"></div>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
-          <div class="card">
-            <h2>Niveau d'intelligence</h2>
-            <p id="lvlinfo"></p>
-            <button class="b" id="blvl" style="margin-top:8px"></button>
-          </div>
-          <div class="card" id="perccard" hidden>
-            <h2>Percée architecturale</h2>
-            <p id="percinfo"></p>
-            <button class="b" id="bperc" style="margin-top:8px"></button>
+    <div class="cols">
+      <div class="card">
+        <div class="head">
+          <h2>Couches de calcul</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div class="seg" role="group" aria-label="Quantité à l'achat" id="mode">
+              <button data-m="1">×1</button><button data-m="10" aria-pressed="true">Jusqu'à 10</button><button data-m="max">Max</button>
+            </div>
+            <button class="btn" id="bmax">Tout acheter<kbd>M</kbd></button>
           </div>
         </div>
-        <div class="card" id="train">
-          <h2>Entraîner un nouveau modèle</h2>
-          <p id="trinfo">Atteins un gogol (10<sup>100</sup>) de FLOP pour entraîner le Transformeur. Tout est remis à zéro, mais tu gagnes des Paramètres.</p>
-          <div class="prog"><i id="trprog"></i></div>
-          <button class="b hot" id="btrain" disabled>Entraîner</button>
+        <div class="row th"><div>Couche</div><div>Quantité</div><div style="text-align:right">Multiplicateur</div><div></div></div>
+        <div class="row">
+          <div class="c1"><div class="nm">Horloge</div><div class="sub" id="clksub"></div></div>
+          <div class="c2"><div class="qty" id="clkq">0</div></div>
+          <div class="mul" id="clkm">×1</div>
+          <div class="c4"><button class="btn" id="bclk"></button></div>
         </div>
+        <div class="rows" id="tiers"></div>
       </div>
+
+      <aside class="side">
+        <button id="click"><b>Calculer à la main</b><span><span id="clickv">+1</span> FLOP par clic<kbd>Espace</kbd></span></button>
+
+        <div class="card pad reset">
+          <h3>Intelligence <span id="lvlcur"></span></h3>
+          <p class="desc">Remet le calcul et les couches à zéro, en échange d'un multiplicateur permanent sur toute la production.</p>
+          <div class="bar"><i id="lvlbar"></i></div>
+          <dl><dt>Il faut</dt><dd id="lvlreq"></dd><dt>Tu gagnes</dt><dd class="gain" id="lvlgain"></dd></dl>
+          <button class="btn pri full" id="blvl">Monter de niveau<kbd>I</kbd></button>
+        </div>
+
+        <div class="card pad reset" id="r-perc" hidden>
+          <h3>Percée <span id="perccur"></span></h3>
+          <p class="desc">Remet aussi l'intelligence à zéro. En échange, l'horloge devient plus efficace pour le reste de la partie.</p>
+          <div class="bar"><i id="percbar"></i></div>
+          <dl><dt>Il faut</dt><dd id="percreq"></dd><dt>Tu gagnes</dt><dd class="gain" id="percgain"></dd></dl>
+          <button class="btn pri full" id="bperc">Faire une percée<kbd>P</kbd></button>
+        </div>
+
+        <div class="card pad reset">
+          <h3>Entraînement <span id="traincur"></span></h3>
+          <p class="desc">Recommence tout pour entraîner un nouveau modèle. Rapporte des Paramètres, qui achètent des améliorations définitives.</p>
+          <div class="bar"><i id="trainbar"></i></div>
+          <dl><dt>Il faut</dt><dd>10<sup>100</sup> FLOP</dd><dt>Tu gagnes</dt><dd class="gain" id="traingain"></dd></dl>
+          <button class="btn pri full" id="btrain">Entraîner<kbd>T</kbd></button>
+        </div>
+      </aside>
     </div>
   </section>
 
   <section class="view" id="v-model">
-    <div class="card" style="margin-bottom:16px">
-      <h2 id="mtitle">Transformeur</h2>
-      <p><b class="num" id="pv" style="color:var(--hot);font-size:22px">0</b> Paramètres à dépenser · <span id="mstats"></span></p>
-      <div class="row" style="margin-top:8px"><label for="autoon">Automatisation</label><select id="autoon"><option value="1">Active</option><option value="0">En pause</option></select></div>
+    <div class="mhead">
+      <div><p class="muted small">Paramètres disponibles</p><div class="big" id="pv">0</div></div>
+      <div class="stats">
+        <div>Génération<b id="mgen">1</b></div>
+        <div>Bonus de génération<b id="mbonus">×1,2</b></div>
+        <div>Paramètres gagnés<b id="mtot">0</b></div>
+        <div>Meilleur entraînement<b id="mbest">–</b></div>
+      </div>
     </div>
-    <div class="upg" id="upg"></div>
+    <div id="ugroups"></div>
   </section>
 
-  <section class="view" id="v-ach">
-    <p class="note" style="margin-bottom:10px">Chaque jalon donne +5 % de production. <span id="achn"></span></p>
-    <div class="ach" id="achs"></div>
-  </section>
-
-  <section class="view" id="v-road">
-    <div class="card">
-      <h2>Un modèle par couche de rebirth</h2>
-      <p>Chaque nouvelle couche de rebirth fait passer l'IA à une nouvelle architecture, avec sa propre ressource et ses propres mécaniques. Seule la première est jouable dans ce prototype.</p>
-      <div class="road" id="road"></div>
+  <section class="view" id="v-prog">
+    <div class="grid2">
+      <div class="card pad">
+        <h2>Modèles</h2>
+        <p class="muted small" style="margin:4px 0 6px">Chaque couche de rebirth fait passer l'IA à une nouvelle architecture, avec sa propre ressource.</p>
+        <div id="road"></div>
+      </div>
+      <div class="card pad">
+        <h2>Jalons <span class="muted small" id="achn"></span></h2>
+        <p class="muted small" style="margin:4px 0 12px">Chaque jalon donne +5 % de production.</p>
+        <div class="ach" id="achs"></div>
+      </div>
     </div>
   </section>
 
   <section class="view" id="v-opt">
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-      <div class="card stack">
+    <div class="grid2">
+      <div class="card pad">
+        <h2>Affichage et confort</h2>
+        <div class="opt"><label for="o-not">Notation</label><select id="o-not" class="btn"><option value="sci">Scientifique</option><option value="eng">Ingénieur</option></select></div>
+        <div class="opt"><label for="o-conf">Confirmer avant un reset</label><select id="o-conf" class="btn"><option value="1">Oui</option><option value="0">Non</option></select></div>
+        <div class="opt"><label for="o-auto">Automatisation</label><select id="o-auto" class="btn"><option value="1">Active</option><option value="0">En pause</option></select></div>
+        <p class="muted small" style="padding-top:10px">Raccourcis : Espace calculer · 1 à 8 acheter une couche · M tout acheter · C horloge · I intelligence · P percée · T entraîner</p>
+      </div>
+      <div class="card pad">
         <h2>Sauvegarde</h2>
-        <p>Sauvegarde automatique toutes les 10 secondes dans ce navigateur. Le calcul continue hors ligne (jusqu'à 8 h).</p>
-        <div class="row"><button class="b" id="bsave">Sauvegarder</button><button class="b ghost" id="bexp">Exporter</button><button class="b ghost" id="bimp">Importer</button></div>
-        <textarea id="savetxt" aria-label="Code de sauvegarde" placeholder="Code de sauvegarde"></textarea>
+        <p class="muted small" style="margin-top:4px">Automatique toutes les 10 secondes. La production continue hors ligne, jusqu'à 8 heures.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn" id="bsave">Sauvegarder</button><button class="btn" id="bexp">Exporter</button><button class="btn" id="bimp">Importer</button>
+        </div>
+        <textarea id="savetxt" aria-label="Code de sauvegarde" placeholder="Colle ici un code de sauvegarde pour l'importer"></textarea>
       </div>
-      <div class="card stack">
-        <h2>Outils de test</h2>
-        <p>Pour tester le prototype plus vite. À retirer dans le vrai jeu.</p>
-        <div class="row"><label for="speed">Vitesse du temps</label><select id="speed"><option>1</option><option>10</option><option>100</option></select></div>
-        <p class="num" id="stats"></p>
-        <button class="b hot" id="breset">Tout effacer</button>
+      <div class="card pad">
+        <h2>Statistiques</h2>
+        <div id="stats" class="small" style="margin-top:4px"></div>
       </div>
-      <div class="card">
-        <h2>Raccourcis</h2>
-        <p>Espace : calculer · 1 à 8 : acheter une couche jusqu'à 10 · M : tout acheter · C : horloge max · I : niveau d'intelligence · P : percée · T : entraîner</p>
+      <div class="card pad">
+        <h2>Développement</h2>
+        <p class="muted small" style="margin-top:4px">Outils de test, à retirer avant la sortie.</p>
+        <div class="opt"><label for="o-speed">Vitesse du temps</label><select id="o-speed" class="btn"><option>1</option><option>10</option><option>100</option></select></div>
+        <div class="opt"><span>Effacer la partie</span><button class="btn danger" id="breset">Tout effacer</button></div>
       </div>
     </div>
   </section>
 </main>
-<div id="toast" role="status"></div>
-<div class="dlg" id="dlg"><div class="card stack"><h2 id="dlgt"></h2><p id="dlgp"></p><div class="row"><button class="b hot" id="dlgok">Confirmer</button><button class="b ghost" id="dlgno">Annuler</button></div></div></div>
+
+<div id="toasts" aria-live="polite"></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt">
+  <div class="card"><h2 id="dlgt"></h2><p class="muted" id="dlgp"></p><ul id="dlgl"></ul>
+  <div class="acts"><button class="btn" id="dlgno">Annuler</button><button class="btn pri" id="dlgok">Confirmer</button></div></div>
+</div>
 
 <script src="core.js"></script>
 <script>
 {
 const C = window.IdleCore, $ = id => document.getElementById(id);
 const KEY = 'idler-ia-save-v1';
-let S, speed = 1, last = performance.now(), dirty = 0;
+// Pluriels des couches, pour des phrases lisibles
+const PL = ['neurones', 'couches denses', "têtes d'attention", 'puces GPU', 'baies de serveurs', 'datacenters', 'campus de calcul', 'sphères orbitales'];
+let S, speed = 1, mode = '10', last = performance.now();
 
-// ---------- formatage ----------
+// ---------- Format ----------
+const dec = (x, d) => x.toFixed(d).replace('.', ',');
 function fmt(x) {
   if (!isFinite(x)) return '∞';
-  if (x < 1e6) return x < 100 && x % 1 ? x.toFixed(1).replace('.', ',') : Math.floor(x).toLocaleString('fr-FR');
-  const e = Math.floor(Math.log10(x)); let m = x / 10 ** e;
-  if (m >= 9.995) { m = 1; return '1,00e' + (e + 1); }
-  return m.toFixed(2).replace('.', ',') + 'e' + e;
+  if (x < 1e6) return x < 100 && x % 1 ? dec(x, 1) : Math.floor(x).toLocaleString('fr-FR');
+  let e = Math.floor(Math.log10(x)), m = x / 10 ** e;
+  if (m >= 9.995) { m = 1; e++; }
+  if (S?.opt?.not === 'eng') { const k = ((e % 3) + 3) % 3; return dec(m * 10 ** k, 2 - k) + 'e' + (e - k); }
+  return dec(m, 2) + 'e' + e;
 }
-const fmtT = s => s < 60 ? Math.floor(s) + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : (s / 3600).toFixed(1).replace('.', ',') + ' h';
-let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
-function ask(title, text, ok) {
-  $('dlgt').textContent = title; $('dlgp').textContent = text; $('dlg').classList.add('on');
-  $('dlgok').onclick = () => { $('dlg').classList.remove('on'); ok(); };
-  $('dlgok').focus();
-}
-$('dlgno').onclick = () => $('dlg').classList.remove('on');
+const fmtM = x => '×' + (x < 1000 ? dec(x, x < 10 ? 2 : 1) : fmt(x));
+const fmtT = s => s < 60 ? Math.floor(s) + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : dec(s / 3600, 1) + ' h';
+const plural = (n, w) => w + (n >= 2 ? 's' : '');
+const lvlName = l => C.LEVELS[Math.min(l, C.LEVELS.length - 1)] + (l >= C.LEVELS.length ? ' ' + (l - C.LEVELS.length + 2) : '');
+const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+const setHTML = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; } };
+const setW = (el, p) => { el.style.width = Math.max(0, Math.min(100, p)) + '%'; };
 
-// ---------- sauvegarde ----------
+function toast(m) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = m;
+  $('toasts').appendChild(t); setTimeout(() => t.remove(), 2800);
+  while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+}
+function confirmReset(title, text, lines, ok, force) {
+  if (!force && S.opt.conf === false) return ok();
+  $('dlgt').textContent = title; $('dlgp').textContent = text;
+  $('dlgl').innerHTML = ''; lines.forEach(l => { const li = document.createElement('li'); li.textContent = l; $('dlgl').appendChild(li); });
+  $('dlg').classList.add('on'); $('dlgok').focus();
+  $('dlgok').onclick = () => { close(); ok(); };
+}
+function close() { $('dlg').classList.remove('on'); }
+$('dlgno').onclick = close;
+$('dlg').onclick = e => { if (e.target === $('dlg')) close(); };
+
+// ---------- Sauvegarde ----------
 function load(raw) {
   const f = C.fresh();
-  if (!raw) return f;
-  const d = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  return Object.assign(f, d, { t: f.t.map((x, i) => Object.assign(x, d.t?.[i] || {})), up: d.up || {}, auto: Object.assign(f.auto, d.auto || {}), ach: d.ach || [] });
+  const d = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : {};
+  const s = Object.assign(f, d, { t: f.t.map((x, i) => Object.assign(x, d.t?.[i] || {})), up: d.up || {}, auto: Object.assign(f.auto, d.auto || {}), ach: d.ach || [] });
+  s.opt = Object.assign({ not: 'sci', conf: true, mode: '10' }, d.opt || {});
+  return s;
 }
-function save(quiet) {
+function save(loud) {
   S.saved = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(S)); if (!quiet) toast('Partie sauvegardée'); }
-  catch (e) { if (!quiet) toast("Sauvegarde impossible ici : utilise l'export"); }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); if (loud) toast('Partie sauvegardée'); }
+  catch (e) { if (loud) toast("Sauvegarde impossible ici, utilise l'export"); }
 }
 function offline() {
   const gone = Math.min(8 * 3600, (Date.now() - (S.saved || Date.now())) / 1000);
   if (gone < 10) return;
   const before = S.c, steps = Math.min(2000, Math.ceil(gone));
   for (let i = 0; i < steps; i++) C.tick(S, gone / steps);
-  toast('Hors ligne pendant ' + fmtT(gone) + ' : +' + fmt(Math.max(0, S.c - before)) + ' FLOP');
+  toast('Absent ' + fmtT(gone) + ' : +' + fmt(Math.max(0, S.c - before)) + ' FLOP');
 }
 
-// ---------- construction de l'interface ----------
-const T = C.TIERS.map((t, i) => {
-  const el = document.createElement('div'); el.className = 'tier';
-  el.innerHTML = `<div><div class="nm">${i + 1}. ${t.n}</div><div class="st num"></div></div><button class="b ghost"></button><button class="b"></button><div class="bar"><i></i></div>`;
-  $('tiers').appendChild(el);
-  const [b1, b10] = el.querySelectorAll('button');
-  b1.onclick = () => { C.buyTier(S, i, false); };
-  b10.onclick = () => { C.buyTier(S, i, true); };
-  return { el, st: el.querySelector('.st'), b1, b10, bar: el.querySelector('.bar i') };
-});
-
-// puce : 8 groupes de cœurs, un par couche
-const cores = [];
-(function drawChip() {
-  const s = $('chipsvg'); let h = '';
-  for (let k = 0; k < 12; k++) { const p = 30 + k * 12.7;
-    h += `<rect x="${p}" y="6" width="5" height="18" rx="1.5" fill="#b9873f"/><rect x="${p}" y="176" width="5" height="18" rx="1.5" fill="#b9873f"/><rect x="6" y="${p}" width="18" height="5" rx="1.5" fill="#b9873f"/><rect x="176" y="${p}" width="18" height="5" rx="1.5" fill="#b9873f"/>`; }
-  h += `<rect x="20" y="20" width="160" height="160" rx="10" fill="#22313f"/><rect x="20" y="20" width="160" height="80" rx="10" fill="#2b3d4f"/><rect x="34" y="34" width="132" height="132" rx="5" fill="#0f1922"/>`;
-  for (let i = 0; i < 8; i++) {
-    const cx = 40 + (i % 4) * 31, cy = 40 + Math.floor(i / 4) * 64;
-    h += `<g id="core${i}"><rect x="${cx}" y="${cy}" width="27" height="58" rx="3" fill="#1d2b38"/>`;
-    for (let r = 0; r < 4; r++) h += `<rect class="cell" x="${cx + 3}" y="${cy + 3 + r * 14}" width="21" height="11" rx="2" fill="#2a3a49"/>`;
-    h += '</g>';
+// ---------- Achats ----------
+function costFor(i) {
+  const t = S.t[i], c = C.tierCost(i, t.b);
+  return mode === '10' ? c * (10 - t.b % 10) : c;
+}
+function buy(i) {
+  if (i >= C.unlocked(S)) return 0;
+  if (mode === '1') return C.buyTier(S, i, false);
+  if (mode === '10') { // complète le lot de 10 en cours, seulement si on peut tout payer
+    const t = S.t[i], left = 10 - t.b % 10, cost = costFor(i);
+    if (S.c < cost) return 0;
+    S.c -= cost; t.a += left; t.b += left; return left;
   }
-  h += `<circle cx="100" cy="100" r="15" fill="#0f1922" stroke="#e0401c" stroke-width="2"/><text x="100" y="105" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="13" font-weight="700" fill="#fff" id="chiptxt">IA</text>`;
-  s.innerHTML = h;
-  for (let i = 0; i < 8; i++) cores.push([...document.querySelectorAll('#core' + i + ' .cell')]);
-})();
-function paintChip() {
-  const u = C.unlocked(S);
-  cores.forEach((cells, i) => {
-    const a = S.t[i].b, lit = i >= u ? 0 : Math.min(4, Math.ceil((a % 10 || (a ? 10 : 0)) / 2.5));
-    cells.forEach((c, r) => c.setAttribute('fill', i >= u ? '#1a2530' : 3 - r < lit ? (i < 4 ? '#3d8bff' : '#ff6a45') : '#2a3a49'));
-  });
+  return C.buyTier(S, i, true);
+}
+function maxAll() { C.buyClock(S, true); for (let i = 7; i >= 0; i--) C.buyTier(S, i, true); }
+
+// ---------- Construction ----------
+const T = C.TIERS.map((t, i) => {
+  const el = document.createElement('div'); el.className = 'row';
+  el.innerHTML = `<div class="c1"><div class="nm">${t.n}</div><div class="sub"></div></div>
+    <div class="c2"><div class="qty"></div><div class="tick" title="Progression vers le prochain doublement">${'<i></i>'.repeat(10)}</div></div>
+    <div class="mul"></div><div class="c4"><button class="btn"></button></div>`;
+  $('tiers').appendChild(el);
+  const btn = el.querySelector('button');
+  btn.onclick = () => buy(i);
+  return { el, sub: el.querySelector('.sub'), qty: el.querySelector('.qty'), mul: el.querySelector('.mul'), btn, ticks: [...el.querySelectorAll('.tick i')] };
+});
+function btnCost(b, label, cost, ok) {
+  setHTML(b, `<span>${label}</span><em>${fmt(cost)}</em>`);
+  b.disabled = !ok; b.classList.toggle('pri', ok);
 }
 
-const U = C.UPG.map(u => {
-  const b = document.createElement('button'); b.className = 'u';
+const GROUPS = [
+  ['Production', ['poids', 'rl', 'echelle', 'fine', 'clic']],
+  ['Automatisation', ['auto1', 'auto2', 'horl', 'autoint']],
+  ['Raccourcis et suite', ['curri', 'percee', 'distil']]
+];
+const U = {};
+$('ugroups').innerHTML = GROUPS.map(([g, ids]) => `<div class="ugroup"><h2>${g}</h2><div class="upg">${ids.map(id => `<button class="u" data-u="${id}"></button>`).join('')}</div></div>`).join('');
+C.UPG.forEach(u => {
+  const b = document.querySelector(`[data-u="${u.id}"]`); if (!b) return;
   b.innerHTML = `<b>${u.n}</b><span>${u.d}</span><em></em>`;
-  b.onclick = () => { if (C.buyUpg(S, u.id)) { toast(u.n + ' acquis'); save(true); } };
-  $('upg').appendChild(b);
-  return { u, b, em: b.querySelector('em') };
+  b.onclick = () => { if (C.buyUpg(S, u.id)) { toast(u.n + ' acquis'); save(); } };
+  U[u.id] = { u, b, em: b.querySelector('em') };
 });
-const A = C.ACH.map(([n]) => { const d = document.createElement('div'); d.className = 'a'; d.textContent = n; $('achs').appendChild(d); return d; });
+const A = C.ACH.map(([n]) => { const d = document.createElement('div'); d.className = 'a'; d.innerHTML = '<b></b><span>+5 %</span>'; d.firstChild.textContent = n; $('achs').appendChild(d); return d; });
 
 function drawRoad() {
   const L = C.layer(S);
-  $('road').innerHTML = C.LAYERS.map((l, i) => `<div class="step ${i < L ? 'on' : i === L ? 'cur' : ''}"><div class="dot">${i}</div><div><h3>${l.model}</h3><p>${
-    i === 0 ? 'Le point de départ : produire du calcul brut et monter en intelligence.' :
-    `Débloqué par ${l.act}. Ressource : ${l.cur}. ${i === 1 ? 'Améliorations, automatisation et générations successives du modèle.' : 'À concevoir.'}`}</p></div></div>`).join('');
+  $('road').innerHTML = C.LAYERS.map((l, i) => `<div class="step ${i < L ? 'done' : i === L ? 'cur' : 'lock'}"><div class="d">${i + 1}</div><div><b>${l.model}</b><p class="small muted">${
+    i === 0 ? 'Point de départ : produire du calcul et monter en intelligence.' :
+    i > L + 1 ? 'Verrouillé' : `Débloqué par ${l.act} · ressource : ${l.cur}`}</p></div></div>`).join('');
 }
 
-// ---------- actions ----------
+// ---------- Actions ----------
 function click() { S.c += C.clickGain(S); S.clicks++; }
-$('chip').onclick = click;
-$('bclk').onclick = () => C.buyClock(S, false);
-$('bclkmax').onclick = () => C.buyClock(S, true);
+$('click').onclick = click;
+$('bclk').onclick = () => C.buyClock(S, mode === 'max');
 $('bmax').onclick = maxAll;
-function maxAll() { C.buyClock(S, true); for (let i = 7; i >= 0; i--) C.buyTier(S, i, true); }
-$('blvl').onclick = () => { if (C.levelUp(S)) toast('Nouveau niveau : ' + lvlName(S.lvl)); };
-$('bperc').onclick = () => ask('Percée architecturale', "Remet à zéro le calcul, les couches et les niveaux d'intelligence, mais renforce durablement l'horloge.", () => { if (C.percee(S)) toast('Percée n° ' + S.perc); });
+function setMode(m) {
+  mode = m; S.opt.mode = m;
+  document.querySelectorAll('#mode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m));
+}
+document.querySelectorAll('#mode button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+function doLevel() {
+  if (!C.canLevel(S)) return;
+  const next = lvlName(S.lvl), unl = S.lvl < 4 ? C.TIERS[S.lvl + 4].n : null;
+  C.levelUp(S); toast('Intelligence : ' + next + (unl ? ' · ' + unl + ' débloquée' : ''));
+}
+$('blvl').onclick = doLevel;
+function doPerc() {
+  if (!C.canPerc(S)) return;
+  confirmReset('Faire une percée ?', "L'horloge devient plus efficace pour le reste de la partie.", ["Remis à zéro : calcul, couches, horloge et niveaux d'intelligence"], () => { if (C.percee(S)) toast('Percée n° ' + S.perc); });
+}
+$('bperc').onclick = doPerc;
 function doTrain() {
   const g = C.trainGain(S); if (!g) return;
-  ask('Entraîner un nouveau modèle', `Tu gagnes ${fmt(g)} Paramètre${g > 1 ? 's' : ''}. Le calcul, les couches, l'horloge, l'intelligence et les percées repartent de zéro.`, () => {
-    const first = S.trains === 0; C.train(S); save(true); drawRoad();
-    toast(first ? "Transformeur débloqué : ouvre l'onglet Modèle" : 'Génération ' + (S.trains + 1) + ' du Transformeur');
-    if (first) $('tab-model').classList.add('new');
+  confirmReset('Entraîner un nouveau modèle ?', `Tu gagnes ${fmt(g)} ${plural(g, 'Paramètre')}.`, ['Remis à zéro : calcul, couches, horloge, intelligence et percées', 'Conservés : Paramètres, améliorations et jalons'], () => {
+    const first = S.trains === 0; C.train(S); save(); drawRoad();
+    if (first) { $('tab-model').classList.add('new'); toast("Nouveau modèle : Transformeur. Dépense tes Paramètres dans l'onglet Modèle."); }
+    else toast('Génération ' + S.trains + ' entraînée');
   });
 }
 $('btrain').onclick = doTrain;
-$('autoon').onchange = e => { S.auto.on = e.target.value === '1'; };
-$('speed').onchange = e => { speed = +e.target.value; };
-$('bsave').onclick = () => save(false);
+
+$('o-not').onchange = e => { S.opt.not = e.target.value; };
+$('o-conf').onchange = e => { S.opt.conf = e.target.value === '1'; };
+$('o-auto').onchange = e => { S.auto.on = e.target.value === '1'; };
+$('o-speed').onchange = e => { speed = +e.target.value; };
+$('bsave').onclick = () => save(true);
 $('bexp').onclick = async () => {
   const code = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('savetxt').value = code;
   try { await navigator.clipboard.writeText(code); toast('Code copié'); } catch (e) { toast('Code affiché ci-dessous'); }
 };
 $('bimp').onclick = () => {
-  try { S = load(decodeURIComponent(escape(atob($('savetxt').value.trim())))); save(true); drawRoad(); toast('Partie importée'); }
+  try { S = load(decodeURIComponent(escape(atob($('savetxt').value.trim())))); syncOpts(); save(); drawRoad(); toast('Partie importée'); }
   catch (e) { toast('Code de sauvegarde invalide'); }
 };
-$('breset').onclick = () => ask('Tout effacer ?', 'La partie entière est perdue, Paramètres compris.', () => { S = C.fresh(); save(true); drawRoad(); });
+$('breset').onclick = () => confirmReset('Tout effacer ?', 'La partie entière est perdue.', ['Paramètres, améliorations et jalons compris'], () => { S = load(null); syncOpts(); save(); drawRoad(); }, true);
 
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
-  b.classList.remove('new');
-});
+function show(v) {
+  document.querySelectorAll('#tabs button').forEach(x => { const on = x.dataset.v === v; x.setAttribute('aria-selected', on); if (on) x.classList.remove('new'); });
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
 addEventListener('keydown', e => {
-  if (e.target.matches('textarea,select') || e.ctrlKey || e.metaKey) return;
+  if (e.target.matches('textarea,select,input') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($('dlg').classList.contains('on')) { if (e.key === 'Escape') close(); return; }
   const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); if (!e.repeat) click(); }
-  else if (k >= '1' && k <= '8') C.buyTier(S, +k - 1, true);
+  else if (k >= '1' && k <= '8') buy(+k - 1);
   else if (k === 'm') maxAll();
   else if (k === 'c') C.buyClock(S, true);
-  else if (k === 'i') $('blvl').click();
-  else if (k === 'p' && C.canPerc(S)) $('bperc').click();
+  else if (k === 'i') doLevel();
+  else if (k === 'p') doPerc();
   else if (k === 't') doTrain();
 });
-
-// ---------- rendu ----------
-const lvlName = l => C.LEVELS[Math.min(l, C.LEVELS.length - 1)] + (l >= C.LEVELS.length ? ' ' + (l - C.LEVELS.length + 2) : '');
-function setBtn(b, label, cost, ok) { const h = `${label}<small class="num">${fmt(cost)}</small>`; if (b._h !== h) { b.innerHTML = h; b._h = h; } b.disabled = !ok; }
-function render() {
-  const u = C.unlocked(S), L = C.layer(S);
-  $('cmp').textContent = fmt(S.c);
-  $('cpsv').textContent = fmt(C.perSec(S));
-  $('clickv').textContent = '+' + fmt(C.clickGain(S));
-  $('mname').textContent = C.LAYERS[L].model + (S.trains > 1 ? ' v' + S.trains : '');
-  $('mlvl').textContent = 'Intelligence : ' + (S.lvl ? lvlName(S.lvl - 1) : 'aucune') + (S.perc ? ' · ' + S.perc + ' percée' + (S.perc > 1 ? 's' : '') : '');
-  T.forEach((r, i) => {
-    const t = S.t[i], lock = i >= u, cost = C.tierCost(i, t.b);
-    r.el.classList.toggle('lock', lock);
-    r.st.textContent = lock ? 'Verrouillée : monte en intelligence' : `${fmt(t.a)} (achetés ${t.b}) · ×${fmt(C.tierMult(S, i))}`;
-    const left = 10 - t.b % 10;
-    setBtn(r.b1, 'Acheter 1', cost, !lock && S.c >= cost);
-    setBtn(r.b10, 'Jusqu\u2019à 10 (' + left + ')', cost * left, !lock && S.c >= cost * left);
-    r.bar.style.width = (t.b % 10) * 10 + '%';
-  });
-  setBtn($('bclk'), 'Accélérer', C.clockCost(S), S.c >= C.clockCost(S));
-  $('clkinfo').textContent = `Niveau ${S.clk} · ×${fmt(C.clockMult(S))} (×${C.clockBase(S).toFixed(3).replace('.', ',')} par niveau)`;
-  const r = C.levelReq(S), have = S.t[r.tier].b;
-  $('lvlinfo').textContent = `Prochain : ${lvlName(S.lvl)}. Il faut ${r.n} ${C.TIERS[r.tier].n} (${have}/${r.n}). ${S.lvl < 4 ? 'Débloque la couche ' + (S.lvl + 5) + ' et' : 'Donne'} ×${C.has(S, 'fine') ? '2,5' : '2'} sur tout, mais remet le calcul à zéro.`;
-  $('blvl').textContent = 'Monter de niveau (I)'; $('blvl').disabled = !C.canLevel(S);
-  const showP = S.lvl >= 4 || S.perc > 0; $('perccard').hidden = !showP;
-  if (showP) {
-    const pr = C.percReq(S);
-    $('percinfo').textContent = `Il faut ${pr.n} ${C.TIERS[7].n} (${S.t[7].b}/${pr.n}). Remet l'intelligence à zéro, l'horloge gagne +${C.has(S, 'percee') ? '0,04' : '0,02'} par niveau.`;
-    $('bperc').textContent = 'Percée (P)'; $('bperc').disabled = !C.canPerc(S);
-  }
-  const g = C.trainGain(S), pct = Math.min(100, Math.log10(Math.max(1, S.c)) / Math.log10(C.TRAIN_AT) * 100);
-  $('trprog').style.width = pct + '%';
-  $('btrain').disabled = !g;
-  $('btrain').textContent = g ? `Entraîner : +${fmt(g)} Paramètre${g > 1 ? 's' : ''} (T)` : `Progression : ${pct.toFixed(1).replace('.', ',')} %`;
-  // onglet modèle
-  $('tab-model').hidden = S.trains === 0;
-  if (S.trains > 0) {
-    $('pv').textContent = fmt(S.P);
-    $('mtitle').textContent = 'Transformeur, génération ' + S.trains;
-    $('mstats').textContent = `${fmt(S.Ptot)} gagnés au total · génération ×${fmt(1.2 ** S.trains)} · meilleur entraînement en ${fmtT(S.bestRun || 0)}`;
-    U.forEach(({ u, b, em }) => {
-      const l = S.up[u.id] || 0, maxed = l >= u.max, cost = u.cost(l);
-      b.classList.toggle('own', l > 0);
-      em.textContent = maxed ? 'Acquis' : (u.max > 1 ? `Niveau ${l} · ` : '') + fmt(cost) + ' Paramètre' + (cost > 1 ? 's' : '');
-      b.disabled = maxed || S.P < cost;
-    });
-    $('autoon').value = S.auto.on ? '1' : '0';
-  }
-  A.forEach((d, i) => d.classList.toggle('got', S.ach.includes(i)));
-  $('achn').textContent = `${S.ach.length} sur ${C.ACH.length} · bonus actuel ×${(1 + 0.05 * S.ach.length).toFixed(2).replace('.', ',')}`;
-  $('stats').textContent = `Partie en cours : ${fmtT(S.run)} · temps total : ${fmtT(S.play)} · clics : ${S.clicks} · record : ${fmt(S.best)} FLOP`;
-  $('chiptxt').textContent = S.trains ? 'T' + S.trains : 'IA';
-  paintChip();
+function syncOpts() {
+  $('o-not').value = S.opt.not; $('o-conf').value = S.opt.conf ? '1' : '0'; $('o-auto').value = S.auto.on ? '1' : '0';
+  setMode(S.opt.mode || '10');
 }
 
-// ---------- boucle ----------
+// ---------- Objectif courant : dit toujours au joueur quoi faire ensuite ----------
+function goal() {
+  if (C.trainGain(S)) return ['<b>Entraîne un nouveau modèle.</b> Tu as atteint un gogol de FLOP.', 100];
+  if (S.t[0].b === 0 && S.trains === 0) return ['<b>Achète ton premier Neurone.</b> Clique sur « Calculer à la main » pour réunir 10 FLOP.', S.c / 10 * 100];
+  if (C.canPerc(S)) return ["<b>Une percée est possible.</b> Elle rend l'horloge plus efficace.", 100];
+  if (C.canLevel(S)) return [`<b>Monte en intelligence : ${lvlName(S.lvl)}.</b>`, 100];
+  const r = C.levelReq(S), have = S.t[r.tier].b;
+  const what = S.lvl < 4 ? `pour débloquer la couche ${C.TIERS[S.lvl + 4].n}` : 'pour doubler la production';
+  return [`<b>Prochain niveau d'intelligence :</b> ${have} / ${r.n} ${PL[r.tier]} ${what}`, have / r.n * 100];
+}
+
+// ---------- Rendu ----------
+function render() {
+  const u = C.unlocked(S), L = C.layer(S);
+  setText($('flop'), fmt(S.c));
+  setText($('rate'), fmt(C.perSec(S)));
+  setText($('clickv'), '+' + fmt(C.clickGain(S)));
+  setText($('model'), C.LAYERS[L].model + (S.trains > 1 ? ' · gén. ' + S.trains : ''));
+  const [g, gp] = goal(); setHTML($('goal'), g); setW($('goalbar'), gp);
+
+  const cc = C.clockCost(S);
+  setText($('clkq'), String(S.clk));
+  setText($('clkm'), fmtM(C.clockMult(S)));
+  setText($('clksub'), `Accélère toutes les couches de ×${dec(C.clockBase(S), 3)}`);
+  btnCost($('bclk'), mode === 'max' ? 'Max' : 'Accélérer', cc, S.c >= cc);
+
+  T.forEach((r, i) => {
+    const t = S.t[i], lock = i >= u;
+    r.el.hidden = lock && i !== u;
+    r.el.classList.toggle('next', lock);
+    if (lock) {
+      setText(r.sub, S.lvl < 4 ? `Débloquée au niveau ${lvlName(i - 4)}` : '');
+      setText(r.qty, '–'); setText(r.mul, '');
+      r.btn.disabled = true; r.btn.classList.remove('pri'); setHTML(r.btn, '<span>Verrouillée</span>');
+      r.ticks.forEach(x => x.classList.remove('on'));
+      return;
+    }
+    let sub = 'Produit ' + (i === 0 ? 'du calcul' : 'des ' + PL[i - 1]);
+    if (i < u - 1 && t.a > 0) { const gr = S.t[i + 1].a * C.tierMult(S, i + 1) / t.a * 100; if (gr >= 0.1) sub += ` · +${gr < 1000 ? dec(gr, 1) : fmt(gr)} %/s`; }
+    setText(r.sub, sub);
+    setText(r.qty, fmt(t.a));
+    setText(r.mul, fmtM(C.tierMult(S, i)));
+    const cost = costFor(i), left = 10 - t.b % 10;
+    btnCost(r.btn, mode === '1' ? 'Acheter 1' : mode === '10' ? 'Acheter ' + left : 'Max', cost, S.c >= cost);
+    const lit = t.b % 10; r.ticks.forEach((x, k) => x.classList.toggle('on', k < lit));
+  });
+
+  const lr = C.levelReq(S), have = S.t[lr.tier].b;
+  setText($('lvlcur'), S.lvl ? lvlName(S.lvl - 1) : 'aucun niveau');
+  setText($('lvlreq'), `${Math.min(have, lr.n)} / ${lr.n} ${PL[lr.tier]}`);
+  setText($('lvlgain'), (S.lvl < 4 ? C.TIERS[S.lvl + 4].n + ' · ' : '') + '×' + (C.has(S, 'fine') ? '2,5' : '2') + ' production');
+  setW($('lvlbar'), have / lr.n * 100);
+  $('blvl').disabled = !C.canLevel(S);
+
+  const showP = S.lvl >= 4 || S.perc > 0; $('r-perc').hidden = !showP;
+  if (showP) {
+    const pr = C.percReq(S);
+    setText($('perccur'), S.perc ? S.perc + ' ' + plural(S.perc, 'faite') : '');
+    setText($('percreq'), (S.lvl < 4 ? '4 niveaux et ' : '') + `${Math.min(S.t[7].b, pr.n)} / ${pr.n} ${PL[7]}`);
+    setText($('percgain'), `horloge +${C.has(S, 'percee') ? '0,04' : '0,02'} par niveau`);
+    setW($('percbar'), S.t[7].b / pr.n * 100);
+    $('bperc').disabled = !C.canPerc(S);
+  }
+
+  const tg = C.trainGain(S), tp = Math.log10(Math.max(1, S.c)) / Math.log10(C.TRAIN_AT) * 100;
+  setText($('traincur'), S.trains ? 'génération ' + S.trains : '');
+  setText($('traingain'), tg ? `${fmt(tg)} ${plural(tg, 'Paramètre')}` : `encore ${dec(100 - Math.min(100, tp), 1)} % du chemin`);
+  setW($('trainbar'), tp);
+  $('btrain').disabled = !tg;
+
+  $('tab-model').hidden = S.trains === 0;
+  if (S.trains > 0) {
+    setText($('pv'), fmt(S.P));
+    setText($('mgen'), String(S.trains));
+    setText($('mbonus'), fmtM(1.2 ** S.trains));
+    setText($('mtot'), fmt(S.Ptot));
+    setText($('mbest'), S.bestRun ? fmtT(S.bestRun) : '–');
+    Object.values(U).forEach(({ u, b, em }) => {
+      const l = S.up[u.id] || 0, maxed = l >= u.max, cost = u.cost(l);
+      b.classList.toggle('own', maxed);
+      b.classList.toggle('cant', !maxed && S.P < cost);
+      setText(em, maxed ? 'Acquis' : (u.max > 1 && l ? `Niveau ${l} · ` : '') + fmt(cost) + ' ' + plural(cost, 'Paramètre'));
+      b.disabled = maxed || S.P < cost;
+    });
+  }
+
+  A.forEach((d, i) => d.classList.toggle('got', S.ach.includes(i)));
+  setText($('achn'), `· ${S.ach.length} / ${C.ACH.length}`);
+}
+function renderStats() {
+  const rows = [['Partie en cours', fmtT(S.run)], ['Temps de jeu total', fmtT(S.play)], ['Record de calcul', fmt(S.best) + ' FLOP'], ['Clics', S.clicks.toLocaleString('fr-FR')], ['Entraînements', String(S.trains)]];
+  setHTML($('stats'), rows.map(([a, b]) => `<div class="opt"><span class="muted">${a}</span><b>${b}</b></div>`).join(''));
+}
+
+// ---------- Boucle ----------
+let acc = 0;
 function frame(now) {
   const dt = Math.min(1, (now - last) / 1000) * speed; last = now;
   const n = Math.ceil(dt / 0.05);
   for (let i = 0; i < n; i++) C.tick(S, dt / n);
-  C.checkAch(S).forEach(n => toast('Jalon : ' + n));
+  C.checkAch(S).forEach(n => toast('Jalon : ' + n + ' (+5 %)'));
   render();
+  if ((acc += dt) > 1) { acc = 0; renderStats(); }
   requestAnimationFrame(frame);
 }
-
 function start(data) {
   let raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) {}
-  try { S = load(data && data.t ? data : raw); } catch (e) { S = C.fresh(); }
-  offline();
-  drawRoad();
+  try { S = load(data && data.t ? data : raw); } catch (e) { S = load(null); }
+  syncOpts(); offline(); drawRoad(); renderStats();
   window.claude?.hot?.snapshot?.(() => S);
-  setInterval(() => save(true), 10000);
-  addEventListener('visibilitychange', () => document.hidden && save(true));
+  setInterval(() => save(), 10000);
+  addEventListener('visibilitychange', () => document.hidden && save());
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
